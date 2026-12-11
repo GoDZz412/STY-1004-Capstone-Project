@@ -1,16 +1,18 @@
-# STY-1004-Capstone-Project
-STY-1004-Software Development / Capstone Project
+### Web app (Blazor Server)
 
-## Run with Docker
+The web app calls the API over HTTP. The API address comes from `Api:BaseUrl`
+(`appsettings.json` locally, `Api__BaseUrl` in Docker).
 
-Needs Docker Desktop (running). From the repo root:
+Run both locally, in two terminals:
 
-```bash
-docker compose up --build
-```
+    dotnet run --project src/IoTPlatform.Api    # http://localhost:8080
+    dotnet run --project src/IoTPlatform.Web    # http://localhost:8081
 
-- API + Swagger: http://localhost:8080/swagger (health check: http://localhost:8080/health)
-- On first start the API creates the SQL Server database and loads the sample data (8 devices). The data is kept between restarts.
-- Stop: `Ctrl+C` or `docker compose down`. Start over with an empty database: `docker compose down -v`.
-- The SQL Server password in `docker-compose.yml` is a dev-only default. To use your own, set `MSSQL_SA_PASSWORD`
-  (in your shell or in a `.env` file next to `docker-compose.yml`, which git ignores).
+The Overview page shows whether the API answers `/health`.
+
+Adding an API client (Phase 2):
+
+1. Create `XxxApiClient : ApiClientBase` in `src/IoTPlatform.Web/Api/` (copy `HealthApiClient`).
+2. Register it in `Program.cs`: `builder.Services.AddApiClient<XxxApiClient>();`
+3. In a page, inject it, call it inside `try`, and on `catch (ApiException ex)` set
+   `_problem = ex.Problem;`, then show it with `<ApiErrorAlert Problem="_problem" />`.

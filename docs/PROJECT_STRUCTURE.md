@@ -1,18 +1,17 @@
-# IoTPlatform: Current Code Structure (Phase 1)
+# IoTPlatform: Current Code Structure (Phase 2)
 
 > **Live document** (`docs/PROJECT_STRUCTURE.md`): update it whenever the code structure changes.
-> Snapshot: 2026-11-06 · `main` = `0c38520` (Phase 1 closed: all code + blueprint PDF merged, PR #35 last). Prepared by Billy (Member C).
-> `dotnet build`: 0 warnings · `dotnet test`: **209/209 passing** (113 from A, 41 from B, 55 from C).
-> Wave status: **Phase 1 complete** (W1–W4). Waiting for the Phase 2 assignment.
+> Snapshot: 2026-12-10 · `Development` + B07 (kick-off). Prepared by Billy (Member C).
+> `dotnet build`: 0 warnings · `dotnet test`: **224/224 passing** (unit tests; integration tests start with N02).
+> Phase 2 contract (routes, ports, config keys, who edits what): **`shared/Phase-2/CONTRACT.md`**. Tasks: the team board. Rules: the board's team rules.
 
 ## Branches
 
-| Branch | Owner / role | State |
-|---|---|---|
-| `main` | shared | W0–W2 complete: domain, application layer, all 4 configurations + repositories, ERD draft |
-| `Billy-Dev` | Billy · **C** | synced (PR #27) + formatting tidy-up of B3 files; next C4 |
-| `Gabriel-Dev` | Gabriel · **A** | synced at `9f21e54` (PR #25); **sync again** before A4/A5 |
-| `Neel-Dev` | Neel · **B** | merged as PR #26; **sync** before B4 |
+| Branch | Role |
+|---|---|
+| `main` | Only Billy merges `Development` into it, after each phase's integration check |
+| `Development` | Every PR targets this branch |
+| `Billy-Dev` · `Gabriel-Dev` · `Neel-Dev` | Personal branches (C · A · B); `git merge origin/Development` before each card |
 
 ## File tree
 
@@ -53,38 +52,43 @@ src/
 │   │   ├── ITelemetryMetricRepository.cs     (B) AddAsync, AddRangeAsync, GetForDeviceAsync(from, to), GetLatestAsync
 │   │   └── IMaintenanceLogRepository.cs      (C) GetByIdAsync, GetForDeviceAsync (newest first)
 │   ├── DTOs/                                 <Entity>Dto + <Entity>Mappings.ToDto() for all 4 entities (A, B, C)
-│   └── Services/                             interfaces only: IDeviceAssetService (A), ITelemetryService (B)
-└── IoTPlatform.Infrastructure/                → Application, Domain · EF Core 10.0.14
-    ├── Persistence/
-    │   ├── Configurations/
-    │   │   ├── PersistenceConstants.cs           (C) EnumMaxLength = 30 (internal)
-    │   │   ├── DeviceAssetConfiguration.cs       (A) unique serial, owned OperatingRange → OperatingMin/Max/Unit, 2 CAST checks, Status index
-    │   │   ├── AlertRuleConfiguration.cs         (B) FK Cascade, index (DeviceAssetId, MetricType)
-    │   │   ├── TelemetryMetricConfiguration.cs   (B) FK Cascade, indexes (DeviceAssetId, RecordedAtUtc) + (DeviceAssetId, MetricType)
-    │   │   └── MaintenanceLogConfiguration.cs    (C) FK Restrict, index (DeviceAssetId, PerformedOnUtc)
-    │   ├── IoTPlatformDbContext.cs               (C) implements IUnitOfWork; DbSets DeviceAssets, MaintenanceLogs, AlertRules, TelemetryMetrics
-    │   └── DesignTimeDbContextFactory.cs         (C) for dotnet ef; IOTPLATFORM_CONNECTION or LocalDB
-    └── Repositories/            DeviceAssetRepository (A), AlertRuleRepository + TelemetryMetricRepository (B), MaintenanceLogRepository (C)
+│   ├── Exceptions/                           NotFoundException, ConflictException   (G01)
+│   ├── Services/                             IDeviceAssetService + DeviceAssetService (A, G01) · ITelemetryService, IAlertRuleService (B, N01) ·
+│   │                                         IMaintenanceService (C, interface from B07; implemented in B03)
+│   └── DependencyInjection.cs                AddApplication(): one AddScoped line per service owner
+├── IoTPlatform.Infrastructure/                → Application, Domain · EF Core 10.0.14
+│   ├── Persistence/
+│   │   ├── Configurations/
+│   │   │   ├── PersistenceConstants.cs           (C) EnumMaxLength = 30 (internal)
+│   │   │   ├── DeviceAssetConfiguration.cs       (A) unique serial, owned OperatingRange → OperatingMin/Max/Unit, 2 CAST checks, Status index
+│   │   │   ├── AlertRuleConfiguration.cs         (B) FK Cascade, index (DeviceAssetId, MetricType)
+│   │   │   ├── TelemetryMetricConfiguration.cs   (B) FK Cascade, indexes (DeviceAssetId, RecordedAtUtc) + (DeviceAssetId, MetricType)
+│   │   │   └── MaintenanceLogConfiguration.cs    (C) FK Restrict, index (DeviceAssetId, PerformedOnUtc)
+│   │   ├── IoTPlatformDbContext.cs               (C) implements IUnitOfWork; DbSets DeviceAssets, MaintenanceLogs, AlertRules, TelemetryMetrics
+│   │   └── DesignTimeDbContextFactory.cs         (C) for dotnet ef; IOTPLATFORM_CONNECTION or LocalDB
+│   ├── Repositories/            DeviceAssetRepository (A), AlertRuleRepository + TelemetryMetricRepository (B), MaintenanceLogRepository (C)
+│   ├── Persistence/Migrations/  InitialCreate (C)
+│   ├── Seeding/                 JsonSeedLoader + Data/*.json (C, A, B)
+│   └── DependencyInjection.cs   AddInfrastructure(connectionString) (C)
+├── IoTPlatform.Api/                           → Application, Infrastructure   (B07)
+│   ├── Program.cs               (C) ConnectionStrings:IoTPlatform → AddInfrastructure + AddApplication + controllers; GET /health;
+│   │                            public partial class Program (for WebApplicationFactory)
+│   ├── appsettings.json         LocalDB connection string, Database:MigrateOnStartup = false
+│   └── Properties/launchSettings.json   http://localhost:8080
+└── IoTPlatform.Web/                           no project references (calls the API over HTTP)   (B07)
+    ├── Components/              App, Routes, Layout/MainLayout, Pages/Home + Error + NotFound (empty Blazor template, Server interactivity)
+    ├── appsettings.json         Api:BaseUrl = http://localhost:8080
+    └── Properties/launchSettings.json   http://localhost:8081
+tests/IoTPlatform.IntegrationTests/            → Api · MSTest 4.0.2 · Mvc.Testing 10.0.14 · EF Core Sqlite 10.0.14   (B07; no tests until N02)
+└── MSTestSettings.cs  (DoNotParallelize: shared test server + database)
 tests/IoTPlatform.UnitTests/                   → all 3 projects · MSTest 4.0.2 · EF Core Sqlite 10.0.14 · coverlet.collector 6.0.4
 ├── Domain/            SerialNumber, OperatingRange, DeviceAsset, Entity (A) · TelemetryMetric, AlertRule, DeviceAssetAlertRule (B) ·
 │                      MaintenanceLog, DeviceAssetMaintenance (C)   (all *Tests)
-├── Application/       DeviceAssetMappingsTests (A) · AlertRule/TelemetryMetricMappingsTests (B) · MaintenanceLogMappingsTests (C)
+├── Application/       DeviceAssetMappingsTests, DeviceAssetServiceTests (A) · AlertRule/TelemetryMetricMappingsTests (B) · MaintenanceLogMappingsTests (C)
 ├── Infrastructure/    DeviceAssetRepositoryTests (A) · AlertRule/TelemetryMetricRepositoryTests (B) · MaintenanceLogRepositoryTests, SqliteTestDatabaseTests (C)
-├── TestHelpers/       SqliteTestDatabase  (shared repository-test helper)      (C)
+├── TestHelpers/       SqliteTestDatabase (C) · FakeDeviceAssetRepository, FakeUnitOfWork (A)
 └── MSTestSettings.cs  (method-level parallel tests)
 ```
-
-**Added in W3:** `Persistence/Migrations/` (InitialCreate, C4) · `DependencyInjection.AddInfrastructure` (C4) · `Seeding/JsonSeedLoader` + `Data/*.json` (C5, A5, B4) ·
-`blueprint/domain-model.mmd` (A4), `blueprint/system-overview.md` (B4), `blueprint/IoTPlatform-Architecture-Blueprint-Phase1.pdf` (A6, PR #35).
-
-## W3 guide: database and seed data
-
-- **Configurations are frozen** (S2 passed): any change needs Billy, because the `InitialCreate` migration is built from them.
-- **Migration (C4, only Billy):** `dotnet ef migrations add InitialCreate --project src/IoTPlatform.Infrastructure --output-dir Persistence/Migrations`,
-  then `dotnet ef database update --project src/IoTPlatform.Infrastructure`. After pulling it: everyone runs `database update` once.
-- **Seed JSON** (A5, B4, C5): `src/IoTPlatform.Infrastructure/Seeding/Data/`; format and the 8 devices in `shared/Phase-1/SEED_DATA_FORMAT.md`.
-  The loader (C5) builds everything through domain constructors/methods, so invalid data stops seeding with an error naming the file and record.
-- Deleting a device: alert rules and telemetry go with it (Cascade); **maintenance history blocks the delete** (Restrict) → decommission instead.
 
 ## Rules for everyone
 
@@ -95,6 +99,4 @@ tests/IoTPlatform.UnitTests/                   → all 3 projects · MSTest 4.0.
 - MSTest 4 analyzers: use `Assert.IsEmpty` / `Assert.HasCount`, not `Assert.AreEqual(n, x.Count)` (warning MSTEST0037). PRs need **0 warnings**.
 - Repository queries: sort/filter by dates or text, **never by `decimal` columns** (SQLite stores them as text).
 
-## Next up
-
-See **`shared/Phase-1/ROADMAP.md`** §2 for who does what next (phase deadline Fri 2026-11-06).
+- Controllers stay thin and never catch exceptions; the error middleware (B01) maps them (CONTRACT §4).

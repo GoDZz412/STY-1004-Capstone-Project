@@ -196,7 +196,7 @@ publish/
 PublishScripts/
 
 # Local Documents
-/docs
+/docs/local/
 # AI & Tools
 /CLAUDE.md
 /.codegraph

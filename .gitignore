@@ -196,7 +196,7 @@ publish/
 PublishScripts/
 
 # Local Documents
-/docs
+/docs/local/
 # AI & Tools
 /CLAUDE.md
 /.codegraph
@@ -406,3 +406,6 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# Docker Compose local overrides (e.g. MSSQL_SA_PASSWORD), never committed (B02)
+.env

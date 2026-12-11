@@ -1,0 +1,110 @@
+# IoTPlatform: Current Code Structure (Phase 2)
+
+> **Live document** (`docs/PROJECT_STRUCTURE.md`): update it whenever the code structure changes.
+> Snapshot: 2026-12-10 · `Development` + B07 (kick-off) + B01 (API host) + B02 (Docker: db + api). Prepared by Billy (Member C).
+> `dotnet build`: 0 warnings · `dotnet test`: **235/235 passing** (224 unit + 11 integration: B01's `ErrorMappingTests`).
+> Phase 2 contract (routes, ports, config keys, who edits what): **`shared/Phase-2/CONTRACT.md`**. Tasks: the team board. Rules: the board's team rules.
+
+## Branches
+
+| Branch | Role |
+|---|---|
+| `main` | Only Billy merges `Development` into it, after each phase's integration check |
+| `Development` | Every PR targets this branch |
+| `Billy-Dev` · `Gabriel-Dev` · `Neel-Dev` | Personal branches (C · A · B); `git merge origin/Development` before each card |
+
+## File tree
+
+```
+docker-compose.yml               (C, B02) db (SQL Server 2022, dev-only SA default, healthcheck, volume mssql-data, no published port)
+                                 + api (8080, waits for db healthy, MigrateOnStartup=true). G05 adds web.
+.dockerignore                    (C, B02) bin/obj, .git, docs, blueprint, tests, global.json (SDK images are 10.0.1xx; global.json pins 10.0.401)
+blueprint/
+└── erd.mmd                      (C) Mermaid ERD, 4 tables; re-checked against the migration in C4
+src/
+├── IoTPlatform.Domain/                        no packages, no references
+│   ├── Common/                                           (A)
+│   │   ├── Entity.cs            abstract; Guid Id (protected set); equality by Id + type; ctor(Guid id) rejects Guid.Empty
+│   │   └── Guard.cs             internal; RequiredText / NotEmpty / NotInFuture / Defined / Required → DomainValidationException
+│   ├── Enums/                   AlertSeverity, ComparisonOperator, DeviceStatus, DeviceType, MaintenanceType, MetricType   (A)
+│   ├── Exceptions/              DomainException (abstract base)                                                            (A)
+│   │                            DomainValidationException(message), InvalidOperatingRangeException(message)
+│   │                            InvalidSerialNumberException(attemptedValue), InvalidStatusTransitionException(from, to)
+│   │                            DeviceDecommissionedException(deviceId)
+│   ├── Entities/
+│   │   ├── DeviceAsset.cs       (A) aggregate root. ctor(serial, name, type, location, range, installedOnUtc) → Provisioned;
+│   │   │                        NameMaxLength = 100, LocationMaxLength = 150; static AllowedTransitions / CanTransition;
+│   │   │                        ChangeStatus + Activate / StartMaintenance / CompleteMaintenance / Decommission;
+│   │   │                        Rename / Relocate / UpdateOperatingRange; private EnsureNotDecommissioned();
+│   │   │                        _alertRules / _maintenanceLogs → AlertRules / MaintenanceLogs (read-only);
+│   │   │                        AddAlertRule (B) and LogMaintenance (C): refuse on a decommissioned device
+│   │   ├── TelemetryMetric.cs   (B) ctor(deviceAssetId, metricType, value, unit, recordedAtUtc); UnitMaxLength = 20; AllowedClockSkew = 5 min
+│   │   ├── AlertRule.cs         (B) ctor(deviceAssetId, name, metricType, @operator, threshold, severity); NameMaxLength = 100;
+│   │   │                        Enable / Disable / IsTriggeredBy(metric)
+│   │   └── MaintenanceLog.cs    (C) ctor(deviceAssetId, maintenanceType, technician, description, performedOnUtc); immutable;
+│   │                            TechnicianMaxLength = 100, DescriptionMaxLength = 1000; date not in future
+│   └── ValueObjects/                                     (A)
+│       ├── SerialNumber.cs      sealed record; Create(string?) / TryCreate; Pattern, MaxLength = 11; trims + upper-cases
+│       └── OperatingRange.cs    sealed record; ctor(min, max, unit); Min >= 0, Max > Min; UnitMaxLength = 20; Contains (inclusive)
+├── IoTPlatform.Application/                   → Domain
+│   ├── Abstractions/Repositories/
+│   │   ├── IUnitOfWork.cs                    (C) SaveChangesAsync(CancellationToken)
+│   │   ├── IDeviceAssetRepository.cs         (A) GetByIdAsync (+ both lists), GetBySerialNumberAsync, ListAsync, ListByStatusAsync,
+│   │   │                                         ExistsBySerialNumberAsync, AddAsync, Update, Remove
+│   │   ├── IAlertRuleRepository.cs           (B) GetByIdAsync, GetForDeviceAsync, GetEnabledForMetricAsync
+│   │   ├── ITelemetryMetricRepository.cs     (B) AddAsync, AddRangeAsync, GetForDeviceAsync(from, to), GetLatestAsync
+│   │   └── IMaintenanceLogRepository.cs      (C) GetByIdAsync, GetForDeviceAsync (newest first)
+│   ├── DTOs/                                 <Entity>Dto + <Entity>Mappings.ToDto() for all 4 entities (A, B, C)
+│   ├── Exceptions/                           NotFoundException, ConflictException   (G01)
+│   ├── Services/                             IDeviceAssetService + DeviceAssetService (A, G01) · ITelemetryService, IAlertRuleService (B, N01) ·
+│   │                                         IMaintenanceService (C, interface from B07; implemented in B03)
+│   └── DependencyInjection.cs                AddApplication(): one AddScoped line per service owner
+├── IoTPlatform.Infrastructure/                → Application, Domain · EF Core 10.0.14
+│   ├── Persistence/
+│   │   ├── Configurations/
+│   │   │   ├── PersistenceConstants.cs           (C) EnumMaxLength = 30 (internal)
+│   │   │   ├── DeviceAssetConfiguration.cs       (A) unique serial, owned OperatingRange → OperatingMin/Max/Unit, 2 CAST checks, Status index
+│   │   │   ├── AlertRuleConfiguration.cs         (B) FK Cascade, index (DeviceAssetId, MetricType)
+│   │   │   ├── TelemetryMetricConfiguration.cs   (B) FK Cascade, indexes (DeviceAssetId, RecordedAtUtc) + (DeviceAssetId, MetricType)
+│   │   │   └── MaintenanceLogConfiguration.cs    (C) FK Restrict, index (DeviceAssetId, PerformedOnUtc)
+│   │   ├── IoTPlatformDbContext.cs               (C) implements IUnitOfWork; DbSets DeviceAssets, MaintenanceLogs, AlertRules, TelemetryMetrics
+│   │   └── DesignTimeDbContextFactory.cs         (C) for dotnet ef; IOTPLATFORM_CONNECTION or LocalDB
+│   ├── Repositories/            DeviceAssetRepository (A), AlertRuleRepository + TelemetryMetricRepository (B), MaintenanceLogRepository (C)
+│   ├── Persistence/Migrations/  InitialCreate (C)
+│   ├── Seeding/                 JsonSeedLoader + Data/*.json (C, A, B)
+│   └── DependencyInjection.cs   AddInfrastructure(connectionString) (C)
+├── IoTPlatform.Api/                           → Application, Infrastructure · Swashbuckle.AspNetCore 11.0.1   (B07, B01)
+│   ├── Program.cs               (C) ConnectionStrings:IoTPlatform → AddInfrastructure + AddApplication + controllers (enums as strings,
+│   │                            numbers rejected); ProblemDetails + ApiExceptionHandler; Swagger at /swagger (every environment);
+│   │                            GET /health; migrate + seed if Database:MigrateOnStartup; public partial class Program (for WebApplicationFactory)
+│   ├── Errors/ApiExceptionHandler.cs   (C) exception → status (CONTRACT §4); static Map(exception) → (Status, Title, Detail)
+│   ├── Startup/DatabaseStartup.cs      (C) MigrateAndSeedAsync(): MigrateAsync retried 10 × 5 s, then JsonSeedLoader.SeedAsync
+│   ├── Dockerfile               (C, B02) sdk:10.0 build → aspnet:10.0 run, non-root, port 8080; context = repo root
+│   ├── appsettings.json         LocalDB connection string, Database:MigrateOnStartup = false
+│   └── Properties/launchSettings.json   http://localhost:8080
+└── IoTPlatform.Web/                           no project references (calls the API over HTTP)   (B07)
+    ├── Components/              App, Routes, Layout/MainLayout, Pages/Home + Error + NotFound (empty Blazor template, Server interactivity)
+    ├── appsettings.json         Api:BaseUrl = http://localhost:8080
+    └── Properties/launchSettings.json   http://localhost:8081
+tests/IoTPlatform.IntegrationTests/            → Api · MSTest 4.0.2 · Mvc.Testing 10.0.14 · EF Core Sqlite 10.0.14   (B07)
+├── ErrorMappingTests.cs  (C, B01) the CONTRACT §4 table via ApiExceptionHandler.Map (no test server)
+└── MSTestSettings.cs  (DoNotParallelize: shared test server + database)
+tests/IoTPlatform.UnitTests/                   → all 3 projects · MSTest 4.0.2 · EF Core Sqlite 10.0.14 · coverlet.collector 6.0.4
+├── Domain/            SerialNumber, OperatingRange, DeviceAsset, Entity (A) · TelemetryMetric, AlertRule, DeviceAssetAlertRule (B) ·
+│                      MaintenanceLog, DeviceAssetMaintenance (C)   (all *Tests)
+├── Application/       DeviceAssetMappingsTests, DeviceAssetServiceTests (A) · AlertRule/TelemetryMetricMappingsTests (B) · MaintenanceLogMappingsTests (C)
+├── Infrastructure/    DeviceAssetRepositoryTests (A) · AlertRule/TelemetryMetricRepositoryTests (B) · MaintenanceLogRepositoryTests, SqliteTestDatabaseTests (C)
+├── TestHelpers/       SqliteTestDatabase (C) · FakeDeviceAssetRepository, FakeUnitOfWork (A)
+└── MSTestSettings.cs  (method-level parallel tests)
+```
+
+## Rules for everyone
+
+- Throw only domain exceptions in Domain. `Guard` is `internal`: usable inside Domain, not from tests or other projects.
+- Pass **UTC** times (`DateTime.UtcNow`). `NotInFuture` does not check `DateTimeKind`. Telemetry allows `TelemetryMetric.AllowedClockSkew` (5 min).
+- No `Guid? id` constructor parameters: Ids are always generated in the domain.
+- Application layer: rules `PHASE_1.md` §4.1, exact signatures §4.2. Children are added **only through `DeviceAsset`**. Saving is `IUnitOfWork`'s job.
+- MSTest 4 analyzers: use `Assert.IsEmpty` / `Assert.HasCount`, not `Assert.AreEqual(n, x.Count)` (warning MSTEST0037). PRs need **0 warnings**.
+- Repository queries: sort/filter by dates or text, **never by `decimal` columns** (SQLite stores them as text).
+
+- Controllers stay thin and never catch exceptions; the error middleware (B01) maps them (CONTRACT §4).

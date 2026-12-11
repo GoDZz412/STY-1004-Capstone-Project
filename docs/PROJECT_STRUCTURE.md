@@ -1,8 +1,8 @@
 # IoTPlatform: Current Code Structure (Phase 2)
 
 > **Live document** (`docs/PROJECT_STRUCTURE.md`): update it whenever the code structure changes.
-> Snapshot: 2026-12-10 · `Development` + B07 (kick-off). Prepared by Billy (Member C).
-> `dotnet build`: 0 warnings · `dotnet test`: **224/224 passing** (unit tests; integration tests start with N02).
+> Snapshot: 2026-12-10 · `Development` + B07 (kick-off) + B01 (API host). Prepared by Billy (Member C).
+> `dotnet build`: 0 warnings · `dotnet test`: **235/235 passing** (224 unit + 11 integration: B01's `ErrorMappingTests`).
 > Phase 2 contract (routes, ports, config keys, who edits what): **`shared/Phase-2/CONTRACT.md`**. Tasks: the team board. Rules: the board's team rules.
 
 ## Branches
@@ -70,16 +70,20 @@ src/
 │   ├── Persistence/Migrations/  InitialCreate (C)
 │   ├── Seeding/                 JsonSeedLoader + Data/*.json (C, A, B)
 │   └── DependencyInjection.cs   AddInfrastructure(connectionString) (C)
-├── IoTPlatform.Api/                           → Application, Infrastructure   (B07)
-│   ├── Program.cs               (C) ConnectionStrings:IoTPlatform → AddInfrastructure + AddApplication + controllers; GET /health;
-│   │                            public partial class Program (for WebApplicationFactory)
+├── IoTPlatform.Api/                           → Application, Infrastructure · Swashbuckle.AspNetCore 11.0.1   (B07, B01)
+│   ├── Program.cs               (C) ConnectionStrings:IoTPlatform → AddInfrastructure + AddApplication + controllers (enums as strings,
+│   │                            numbers rejected); ProblemDetails + ApiExceptionHandler; Swagger at /swagger (every environment);
+│   │                            GET /health; migrate + seed if Database:MigrateOnStartup; public partial class Program (for WebApplicationFactory)
+│   ├── Errors/ApiExceptionHandler.cs   (C) exception → status (CONTRACT §4); static Map(exception) → (Status, Title, Detail)
+│   ├── Startup/DatabaseStartup.cs      (C) MigrateAndSeedAsync(): MigrateAsync retried 10 × 5 s, then JsonSeedLoader.SeedAsync
 │   ├── appsettings.json         LocalDB connection string, Database:MigrateOnStartup = false
 │   └── Properties/launchSettings.json   http://localhost:8080
 └── IoTPlatform.Web/                           no project references (calls the API over HTTP)   (B07)
     ├── Components/              App, Routes, Layout/MainLayout, Pages/Home + Error + NotFound (empty Blazor template, Server interactivity)
     ├── appsettings.json         Api:BaseUrl = http://localhost:8080
     └── Properties/launchSettings.json   http://localhost:8081
-tests/IoTPlatform.IntegrationTests/            → Api · MSTest 4.0.2 · Mvc.Testing 10.0.14 · EF Core Sqlite 10.0.14   (B07; no tests until N02)
+tests/IoTPlatform.IntegrationTests/            → Api · MSTest 4.0.2 · Mvc.Testing 10.0.14 · EF Core Sqlite 10.0.14   (B07)
+├── ErrorMappingTests.cs  (C, B01) the CONTRACT §4 table via ApiExceptionHandler.Map (no test server)
 └── MSTestSettings.cs  (DoNotParallelize: shared test server + database)
 tests/IoTPlatform.UnitTests/                   → all 3 projects · MSTest 4.0.2 · EF Core Sqlite 10.0.14 · coverlet.collector 6.0.4
 ├── Domain/            SerialNumber, OperatingRange, DeviceAsset, Entity (A) · TelemetryMetric, AlertRule, DeviceAssetAlertRule (B) ·

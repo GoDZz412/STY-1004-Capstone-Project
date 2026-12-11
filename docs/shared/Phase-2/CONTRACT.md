@@ -14,9 +14,11 @@
 
 What's already in place after B07:
 - **Api:** `Program.cs` reads `ConnectionStrings:IoTPlatform`, calls `AddInfrastructure` + `AddApplication` + `AddControllers`,
-  maps `GET /health` (200 `Healthy`), and ends with `public partial class Program;`. No controllers, no Swagger yet.
+  maps `GET /health` (200 `Healthy`), and ends with `public partial class Program;`. No controllers yet.
+- **Api after B01:** Swagger at `/swagger`, enums as strings (numbers rejected), the §4 error mapping (`Errors/ApiExceptionHandler`),
+  and migrate + seed on startup when `Database:MigrateOnStartup` is true (`Startup/DatabaseStartup`, retries 10 × 5 s).
 - **Web:** the empty Blazor template (Home page, layout) with `Api:BaseUrl` in `appsettings.json`.
-- **IntegrationTests:** no tests yet. Tests run one at a time (`[assembly: DoNotParallelize]`).
+- **IntegrationTests:** only `ErrorMappingTests` (B01, no test server). Tests run one at a time (`[assembly: DoNotParallelize]`).
 - **Application:** `IMaintenanceService` (B03 implements it), plus the interfaces from G01 and N01.
 
 ## 2. Ports, URLs and config keys

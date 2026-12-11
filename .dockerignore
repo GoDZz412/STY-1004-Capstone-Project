@@ -1,0 +1,14 @@
+# Keeps the Docker build context small and free of local files (B02).
+**/bin/
+**/obj/
+.git/
+.vs/
+.vscode/
+.codegraph/
+docs/
+blueprint/
+tests/
+CLAUDE.md
+# global.json pins SDK 10.0.401 for local builds; the .NET SDK images ship the 10.0.1xx band,
+# so copying it into the image would make `dotnet restore` fail.
+global.json

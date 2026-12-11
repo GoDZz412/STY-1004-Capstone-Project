@@ -1,7 +1,7 @@
 # IoTPlatform: Current Code Structure (Phase 2)
 
 > **Live document** (`docs/PROJECT_STRUCTURE.md`): update it whenever the code structure changes.
-> Snapshot: 2026-12-10 · `Development` + B07 (kick-off) + B01 (API host). Prepared by Billy (Member C).
+> Snapshot: 2026-12-10 · `Development` + B07 (kick-off) + B01 (API host) + B02 (Docker: db + api). Prepared by Billy (Member C).
 > `dotnet build`: 0 warnings · `dotnet test`: **235/235 passing** (224 unit + 11 integration: B01's `ErrorMappingTests`).
 > Phase 2 contract (routes, ports, config keys, who edits what): **`shared/Phase-2/CONTRACT.md`**. Tasks: the team board. Rules: the board's team rules.
 
@@ -16,6 +16,9 @@
 ## File tree
 
 ```
+docker-compose.yml               (C, B02) db (SQL Server 2022, dev-only SA default, healthcheck, volume mssql-data, no published port)
+                                 + api (8080, waits for db healthy, MigrateOnStartup=true). G05 adds web.
+.dockerignore                    (C, B02) bin/obj, .git, docs, blueprint, tests, global.json (SDK images are 10.0.1xx; global.json pins 10.0.401)
 blueprint/
 └── erd.mmd                      (C) Mermaid ERD, 4 tables; re-checked against the migration in C4
 src/
@@ -76,6 +79,7 @@ src/
 │   │                            GET /health; migrate + seed if Database:MigrateOnStartup; public partial class Program (for WebApplicationFactory)
 │   ├── Errors/ApiExceptionHandler.cs   (C) exception → status (CONTRACT §4); static Map(exception) → (Status, Title, Detail)
 │   ├── Startup/DatabaseStartup.cs      (C) MigrateAndSeedAsync(): MigrateAsync retried 10 × 5 s, then JsonSeedLoader.SeedAsync
+│   ├── Dockerfile               (C, B02) sdk:10.0 build → aspnet:10.0 run, non-root, port 8080; context = repo root
 │   ├── appsettings.json         LocalDB connection string, Database:MigrateOnStartup = false
 │   └── Properties/launchSettings.json   http://localhost:8080
 └── IoTPlatform.Web/                           no project references (calls the API over HTTP)   (B07)

@@ -8,9 +8,15 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 // API access: binds Api:BaseUrl (Docker sets Api__BaseUrl) and fails at startup if it is missing or not a URL.
-// Phase 2: each member adds one AddApiClient<...>() line for their own client class.
 builder.Services.AddApiOptions(builder.Configuration);
 builder.Services.AddApiClient<HealthApiClient>();
+
+// Phase 2: uncomment only your own line once your client class exists.
+// builder.Services.AddApiClient<TelemetryApiClient>();
+
+// builder.Services.AddApiClient<AlertRulesApiClient>();
+
+// builder.Services.AddApiClient<MaintenanceApiClient>();
 
 var app = builder.Build();
 

@@ -92,7 +92,7 @@ src/
     │   └── HealthApiClient.cs             GET /health; the pattern to copy for each Phase 2 client
     ├── Components/
     │   ├── App, Routes, _Imports            (template; _Imports also imports the Api and Shared namespaces)
-    │   ├── Layout/                  MainLayout (shell + design tokens), NavMenu (Overview + Phase 2 placeholders)
+    │   ├── Layout/                  MainLayout (shell + design tokens), NavMenu (Overview + Devices placeholder; telemetry/alerts/maintenance are reached from the device page)
     │   ├── Shared/ApiErrorAlert     shows an ApiProblem; every page uses it for API errors
     │   └── Pages/                   Home (API connection check) + Error + NotFound
     ├── appsettings.json         Api:BaseUrl = http://localhost:8080

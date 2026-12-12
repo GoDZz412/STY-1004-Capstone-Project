@@ -5,7 +5,7 @@ namespace IoTPlatform.Application.Services;
 
 public interface ITelemetryService
 {
-    Task<TelemetryMetricDto> RecordAsync(
+    Task<TelemetryRecordResultDto> RecordAsync(
         Guid deviceAssetId,
         MetricType metricType,
         decimal value,

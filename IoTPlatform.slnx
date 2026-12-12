@@ -1,10 +1,13 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/IoTPlatform.Api/IoTPlatform.Api.csproj" />
     <Project Path="src/IoTPlatform.Application/IoTPlatform.Application.csproj" />
     <Project Path="src/IoTPlatform.Domain/IoTPlatform.Domain.csproj" />
     <Project Path="src/IoTPlatform.Infrastructure/IoTPlatform.Infrastructure.csproj" />
+    <Project Path="src/IoTPlatform.Web/IoTPlatform.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/IoTPlatform.IntegrationTests/IoTPlatform.IntegrationTests.csproj" />
     <Project Path="tests/IoTPlatform.UnitTests/IoTPlatform.UnitTests.csproj" />
   </Folder>
 </Solution>

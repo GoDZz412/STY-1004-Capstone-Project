@@ -1,0 +1,57 @@
+.api-error {
+    --tone: var(--amber, #8A4B08);
+    --tone-bg: var(--amber-bg, #FFF4E5);
+    background: var(--tone-bg);
+    border-left: 0.3rem solid var(--tone);
+    border-radius: 0.25rem;
+    color: var(--ink, #1C2429);
+    padding: 0.85rem 1rem;
+}
+
+.api-error.fault {
+    --tone: var(--fault, #A3262A);
+    --tone-bg: var(--fault-bg, #FDECEC);
+}
+
+.api-error p {
+    margin: 0;
+}
+
+.api-error p + p,
+.api-error .fields {
+    margin-top: 0.4rem;
+}
+
+.headline {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+}
+
+.headline strong {
+    color: var(--tone);
+}
+
+.status {
+    color: var(--muted, #4F5E66);
+    font-size: 0.85rem;
+}
+
+.fields {
+    padding-left: 1.2rem;
+}
+
+.field {
+    font-weight: 600;
+    margin-right: 0.4rem;
+}
+
+.field::after {
+    content: ":";
+}
+
+.trace {
+    color: var(--muted, #4F5E66);
+    font-size: 0.8rem;
+}

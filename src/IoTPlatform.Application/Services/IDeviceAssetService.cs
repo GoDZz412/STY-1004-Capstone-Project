@@ -11,6 +11,10 @@ public interface IDeviceAssetService
 
     Task<DeviceAssetDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>Lists all devices, or only those with the given status when <paramref name="status"/> is set.</summary>
+    Task<IReadOnlyList<DeviceAssetDto>> ListAsync(DeviceStatus? status = null,
+        CancellationToken cancellationToken = default);
+
     Task<DeviceAssetDto> ChangeStatusAsync(Guid id, DeviceStatus newStatus,
         CancellationToken cancellationToken = default);
 }

@@ -1,0 +1,47 @@
+﻿@page "/"
+@using Microsoft.Extensions.Options
+@inject HealthApiClient Health
+@inject IOptions<ApiOptions> ApiSettings
+
+<PageTitle>IoT Platform: Overview</PageTitle>
+
+<h1>Overview</h1>
+<p class="intro">
+    Devices, telemetry, alert rules and maintenance history for the platform.
+    The device list arrives in Phase 2. Telemetry, alert rules and maintenance are opened from each device's page.
+</p>
+
+<section class="connection" aria-labelledby="connection-heading">
+    <h2 id="connection-heading">API connection</h2>
+
+    @if (_problem is not null)
+    {
+        <ApiErrorAlert Problem="_problem" />
+    }
+    else
+    {
+        <p class="state">
+            <span class="lamp" aria-hidden="true"></span>
+            Connected. The API reports <strong>@_status</strong>.
+        </p>
+    }
+
+    <p class="target">Calling <code>@ApiSettings.Value.BaseUrl</code></p>
+</section>
+
+@code {
+    private string? _status;
+    private ApiProblem? _problem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _status = await Health.GetStatusAsync();
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+        }
+    }
+}

@@ -9,8 +9,9 @@ public static class DependencyInjection
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddScoped<ITelemetryService, TelemetryService>();
-        services.AddScoped<IAlertRuleService, AlertRuleService>();
+        services.AddScoped<IDeviceAssetService, DeviceAssetService>(); // G01
+        services.AddScoped<ITelemetryService, TelemetryService>();     // N01
+        services.AddScoped<IAlertRuleService, AlertRuleService>();     // N01
 
         return services;
     }

@@ -1,0 +1,108 @@
+/* Design tokens live on .shell so every page and component below it can use them. */
+.shell {
+    --console: #1E2A30;
+    --console-text: #C9D4D8;
+    --console-muted: #8DA0A8;
+    --panel: #F3F4F0;
+    --surface: #FFFFFF;
+    --ink: #1C2429;
+    --muted: #4F5E66;
+    --line: #D9DDD6;
+    --signal: #0E7C86;
+    --ok: #2F8F5B;
+    --amber: #8A4B08;
+    --amber-bg: #FFF4E5;
+    --fault: #A3262A;
+    --fault-bg: #FDECEC;
+
+    background: var(--panel);
+    color: var(--ink);
+    display: grid;
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.skip-link {
+    background: var(--surface);
+    color: var(--ink);
+    left: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    position: absolute;
+    top: -3rem;
+    z-index: 2000;
+}
+
+.skip-link:focus {
+    top: 0.5rem;
+}
+
+.sidebar {
+    background: var(--console);
+    color: var(--console-text);
+    height: 100vh;
+    padding: 1.5rem 0.75rem;
+    position: sticky;
+    top: 0;
+}
+
+.brand {
+    display: flex;
+    flex-direction: column;
+    padding: 0 0.75rem 1.5rem;
+}
+
+.brand-name {
+    color: #FFFFFF;
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.brand-sub {
+    color: var(--console-muted);
+    font-size: 0.85rem;
+}
+
+.content {
+    max-width: 64rem;
+    padding: 2rem clamp(1rem, 4vw, 3rem);
+    width: 100%;
+}
+
+@media (max-width: 767.98px) {
+    .shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sidebar {
+        height: auto;
+        padding: 0.75rem;
+        position: static;
+    }
+
+    .brand {
+        padding-bottom: 0.5rem;
+    }
+}
+
+#blazor-error-ui {
+    background: lightyellow;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    color: #1C2429;
+    color-scheme: light only;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}

@@ -1,4 +1,4 @@
-namespace IoTPlatform.Application.Exceptions;
+﻿namespace IoTPlatform.Application.Exceptions;
 
 /// <summary>Thrown by application services when a requested entity does not exist.</summary>
 public sealed class NotFoundException : Exception

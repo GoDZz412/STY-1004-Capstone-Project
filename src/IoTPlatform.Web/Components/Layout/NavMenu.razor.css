@@ -1,0 +1,78 @@
+.nav ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nav ::deep .nav-item {
+    align-items: center;
+    border-radius: 0.3rem;
+    color: var(--console-text);
+    display: flex;
+    gap: 0.7rem;
+    padding: 0.55rem 0.75rem;
+    text-decoration: none;
+}
+
+.nav ::deep a.nav-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #FFFFFF;
+}
+
+.nav ::deep a.nav-item:focus-visible {
+    outline: 2px solid #7FD6DE;
+    outline-offset: 1px;
+}
+
+.nav ::deep a.nav-item.active {
+    background: rgba(255, 255, 255, 0.1);
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+.nav ::deep .nav-item.soon {
+    color: var(--console-muted);
+}
+
+.nav ::deep .note {
+    font-size: 0.75rem;
+    margin-left: auto;
+}
+
+/* Indicator lamp: lit on the current page, hollow for areas that are not built yet. */
+.nav ::deep .lamp {
+    border: 2px solid var(--console-muted);
+    border-radius: 50%;
+    flex: none;
+    height: 0.6rem;
+    width: 0.6rem;
+}
+
+.nav ::deep a.nav-item .lamp {
+    background: #51636B;
+    border-color: #51636B;
+}
+
+.nav ::deep a.nav-item.active .lamp {
+    background: #3CC8D4;
+    border-color: #3CC8D4;
+    box-shadow: 0 0 0 3px rgba(60, 200, 212, 0.25);
+}
+
+@media (max-width: 767.98px) {
+    .nav ul {
+        flex-direction: row;
+        overflow-x: auto;
+    }
+
+    .nav ::deep .nav-item {
+        white-space: nowrap;
+    }
+
+    .nav ::deep .note {
+        display: none;
+    }
+}

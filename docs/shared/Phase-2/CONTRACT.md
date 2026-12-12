@@ -18,6 +18,8 @@ What's already in place after B07:
 - **Api after B01:** Swagger at `/swagger`, enums as strings (numbers rejected), the §4 error mapping (`Errors/ApiExceptionHandler`),
   and migrate + seed on startup when `Database:MigrateOnStartup` is true (`Startup/DatabaseStartup`, retries 10 × 5 s).
 - **Web:** the empty Blazor template (Home page, layout) with `Api:BaseUrl` in `appsettings.json`.
+- **Web after G02:** sidebar layout + nav, `Api/` (`ApiClientBase`, `AddApiClient<T>()`, `ApiProblem`/`ApiException`, `HealthApiClient`),
+  the shared `<ApiErrorAlert>` component, and an Overview page on `/` that checks the API's `/health` (details in §6).
 - **IntegrationTests:** only `ErrorMappingTests` (B01, no test server). Tests run one at a time (`[assembly: DoNotParallelize]`).
 - **Application:** `IMaintenanceService` (B03 implements it), plus the interfaces from G01 and N01.
 
@@ -95,19 +97,26 @@ Unknown device or rule → `NotFoundException`. Business rules stay in the domai
 
 | Route | Owner | Page |
 |---|---|---|
-| `/` | Gabriel (G02) | goes to `/devices` |
+| `/` | Gabriel (G02) | Overview: API connection check (`/health`) |
 | `/devices` | Gabriel (G04) | list with a status filter + register form |
 | `/devices/{id:guid}` | Gabriel (G04) | details + allowed status buttons + links to the three pages below |
 | `/devices/{id:guid}/telemetry` | Neel (N04) | record a reading (show "alert triggered"), readings table for a time window |
 | `/devices/{id:guid}/alert-rules` | Neel (N04) | list, add, enable, disable |
 | `/devices/{id:guid}/maintenance` | Billy (B04) | history (newest first) + log form |
 
-- **Files:** pages in `Components/Pages/<Area>/` (`Devices/`, `Telemetry/`, `AlertRules/`, `Maintenance/`). API clients in `Services/`:
-  `DevicesApiClient` (Gabriel), `TelemetryApiClient` + `AlertRulesApiClient` (Neel), `MaintenanceApiClient` (Billy).
+- **Files:** pages in `Components/Pages/<Area>/` (`Devices/`, `Telemetry/`, `AlertRules/`, `Maintenance/`). API clients in `Api/`
+  (namespace `IoTPlatform.Web.Api`): `DevicesApiClient` (Gabriel), `TelemetryApiClient` + `AlertRulesApiClient` (Neel), `MaintenanceApiClient` (Billy).
   Client-side request/response records sit next to their client (the Web project doesn't reference Application).
-- **G02 provides:** the layout and nav (one link: Devices), a shared component that shows an API error (ProblemDetails) in plain words,
-  and in `Program.cs` one `AddHttpClient<...>` line per client (base address = `Api:BaseUrl`). The three lines for the other owners are
-  written but commented out, **each separated by a blank line**, so each owner only uncomments their own line and git merges cleanly.
+- **G02 provides** (changed after G02, PR #45: `Api/` instead of `Services/`, Overview on `/`):
+  - **Clients:** inherit `ApiClientBase` (copy `HealthApiClient`), use relative URLs (`"api/devices/{id}/maintenance"`) and its
+    `GetAsync` / `PostAsync` / `PutAsync` / `DeleteAsync` helpers. JSON enums are strings, like the API.
+  - **Registration:** in `Web/Program.cs`, `builder.Services.AddApiClient<XxxApiClient>();` (base address = `Api:BaseUrl`, validated on start).
+    The lines for Neel's and Billy's clients are written but commented out, **each separated by a blank line**, so each owner only
+    uncomments their own line and git merges cleanly. Gabriel adds the `DevicesApiClient` line himself.
+  - **Errors:** every failed call throws `ApiException`. In a page: `catch (ApiException ex) { _problem = ex.Problem; }` and
+    `<ApiErrorAlert Problem="_problem" />`. Don't parse error bodies yourself.
+  - **Nav:** Overview + Devices only (Gabriel turns the Devices placeholder into a link in G04). Telemetry, alert rules and maintenance
+    have no nav links: they are opened from the device details page.
 
 ## 7. Who edits which shared file
 
@@ -115,7 +124,8 @@ Unknown device or rule → `NotFoundException`. Business rules stay in the domai
 |---|---|
 | `Api/Program.cs` | Billy only (B01). Controllers are found automatically, so nobody else needs to touch it. |
 | `Application/DependencyInjection.cs` | each owner adds only their own `AddScoped` line |
-| `Web/Program.cs` | Gabriel (G02); later each owner uncomments only their own client line |
+| `Web/Program.cs` | Gabriel (G02); later each owner uncomments only their own `AddApiClient<...>` line |
+| `Web/Components/Layout/NavMenu.razor` | Gabriel only |
 | `docker-compose.yml` | Billy (B02), then Gabriel adds the `web` service (G05) |
 | Migrations | Billy only (none are expected in Phase 2) |
 | `README.md` | Neel (N05); anyone who changes how to run the platform updates it (team rule 2) |

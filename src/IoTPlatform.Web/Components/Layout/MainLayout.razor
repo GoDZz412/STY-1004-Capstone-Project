@@ -1,6 +1,20 @@
 ﻿@inherits LayoutComponentBase
 
-@Body
+<div class="shell">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-name">IoT Platform</span>
+            <span class="brand-sub">Device operations</span>
+        </div>
+        <NavMenu />
+    </aside>
+
+    <main id="main" class="content">
+        @Body
+    </main>
+</div>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.

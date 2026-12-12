@@ -1,7 +1,7 @@
 # IoTPlatform: Current Code Structure (Phase 2)
 
 > **Live document** (`docs/PROJECT_STRUCTURE.md`): update it whenever the code structure changes.
-> Snapshot: 2026-12-10 · `Development` + B07 (kick-off) + B01 (API host) + B02 (Docker: db + api). Prepared by Billy (Member C).
+> Snapshot: 2026-12-10 · `Development` + B07 (kick-off) + B01 (API host) + B02 (Docker: db + api) + G02 (Web shell). Prepared by Billy (Member C).
 > `dotnet build`: 0 warnings · `dotnet test`: **235/235 passing** (224 unit + 11 integration: B01's `ErrorMappingTests`).
 > Phase 2 contract (routes, ports, config keys, who edits what): **`shared/Phase-2/CONTRACT.md`**. Tasks: the team board. Rules: the board's team rules.
 
@@ -82,8 +82,19 @@ src/
 │   ├── Dockerfile               (C, B02) sdk:10.0 build → aspnet:10.0 run, non-root, port 8080; context = repo root
 │   ├── appsettings.json         LocalDB connection string, Database:MigrateOnStartup = false
 │   └── Properties/launchSettings.json   http://localhost:8080
-└── IoTPlatform.Web/                           no project references (calls the API over HTTP)   (B07)
-    ├── Components/              App, Routes, Layout/MainLayout, Pages/Home + Error + NotFound (empty Blazor template, Server interactivity)
+└── IoTPlatform.Web/                           no project references (calls the API over HTTP)   (B07, G02)
+    ├── Program.cs               (G) AddApiOptions (Api:BaseUrl, validated on start) + AddApiClient<T>() per client; Server interactivity
+    ├── Api/                     (G, G02) how the web app talks to the API
+    │   ├── ApiOptions.cs                  Api:BaseUrl (required URL), TimeoutSeconds (default 30)
+    │   ├── ApiClientBase.cs               JSON (enums as strings) + GetAsync/PostAsync/PutAsync/DeleteAsync; every failure → ApiException
+    │   ├── ApiProblem.cs / ApiException.cs   ProblemDetails (title, status, detail, errors, traceId) or a network failure
+    │   ├── ApiServiceCollectionExtensions.cs   AddApiOptions(config), AddApiClient<TClient>()
+    │   └── HealthApiClient.cs             GET /health; the pattern to copy for each Phase 2 client
+    ├── Components/
+    │   ├── App, Routes, _Imports            (template; _Imports also imports the Api and Shared namespaces)
+    │   ├── Layout/                  MainLayout (shell + design tokens), NavMenu (Overview + Devices placeholder; telemetry/alerts/maintenance are reached from the device page)
+    │   ├── Shared/ApiErrorAlert     shows an ApiProblem; every page uses it for API errors
+    │   └── Pages/                   Home (API connection check) + Error + NotFound
     ├── appsettings.json         Api:BaseUrl = http://localhost:8080
     └── Properties/launchSettings.json   http://localhost:8081
 tests/IoTPlatform.IntegrationTests/            → Api · MSTest 4.0.2 · Mvc.Testing 10.0.14 · EF Core Sqlite 10.0.14   (B07)

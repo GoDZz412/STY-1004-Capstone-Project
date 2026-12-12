@@ -1,0 +1,46 @@
+h1 {
+    font-size: 1.75rem;
+    font-weight: 600;
+    margin: 0 0 0.5rem;
+}
+
+h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0 0 0.75rem;
+}
+
+.intro {
+    color: var(--muted);
+    margin: 0 0 2rem;
+    max-width: 60ch;
+}
+
+.connection {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    padding: 1.25rem 1.5rem;
+}
+
+.state {
+    align-items: center;
+    display: flex;
+    gap: 0.6rem;
+    margin: 0;
+}
+
+.lamp {
+    background: var(--ok);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(47, 143, 91, 0.2);
+    flex: none;
+    height: 0.65rem;
+    width: 0.65rem;
+}
+
+.target {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin: 0.9rem 0 0;
+}

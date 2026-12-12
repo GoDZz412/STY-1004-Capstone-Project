@@ -58,9 +58,9 @@ public sealed class AlertRuleServiceTests
         Assert.AreEqual("Critical", result.Severity);
         Assert.IsTrue(result.IsEnabled);
 
-        Assert.AreEqual(
+        Assert.HasCount(
             1,
-            (await db.Context.AlertRules.ToListAsync()).Count);
+            await db.Context.AlertRules.ToListAsync());
     }
 
     [TestMethod]
@@ -78,7 +78,7 @@ public sealed class AlertRuleServiceTests
                 9m,
                 AlertSeverity.Critical));
 
-        Assert.AreEqual(0, (await db.Context.AlertRules.ToListAsync()).Count);
+        Assert.IsEmpty(await db.Context.AlertRules.ToListAsync());
     }
 
     [TestMethod]

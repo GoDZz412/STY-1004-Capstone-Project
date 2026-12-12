@@ -100,7 +100,7 @@ public sealed class TelemetryServiceTests
                 "bar",
                 DateTime.UtcNow));
 
-        Assert.AreEqual(0, (await db.Context.TelemetryMetrics.ToListAsync()).Count);
+        Assert.IsEmpty(await db.Context.TelemetryMetrics.ToListAsync());
     }
 
     [TestMethod]

@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddScoped<IDeviceAssetService, DeviceAssetService>(); // G01
         services.AddScoped<ITelemetryService, TelemetryService>();     // N01
         services.AddScoped<IAlertRuleService, AlertRuleService>();     // N01
+        services.AddScoped<IMaintenanceService, MaintenanceService>(); // B03
 
         return services;
     }

@@ -1,0 +1,276 @@
+@page "/devices/{Id:guid}/alert-rules"
+@inject AlertRulesApiClient AlertRulesClient
+
+<PageTitle>Device Alert Rules</PageTitle>
+
+<h1>Device Alert Rules</h1>
+<p>Manage alert rules for this device.</p>
+
+@if (_problem is not null)
+{
+    <ApiErrorAlert Problem="_problem" />
+}
+
+@if (_successMessage is not null)
+{
+    <p role="status">@_successMessage</p>
+}
+
+<section>
+    <h2>Add alert rule</h2>
+
+    <EditForm Model="_form" OnValidSubmit="AddRuleAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div>
+            <label for="ruleName">Rule name</label>
+            <InputText id="ruleName" maxlength="100" @bind-Value="_form.Name" />
+        </div>
+
+        <div>
+            <label for="metricType">Metric type</label>
+            <InputSelect id="metricType" @bind-Value="_form.MetricType">
+                @foreach (var metric in MetricTypes)
+                {
+                    <option value="@metric">@metric</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div>
+            <label for="operator">Comparison operator</label>
+            <InputSelect id="operator" @bind-Value="_form.Operator">
+                @foreach (var comparison in Operators)
+                {
+                    <option value="@comparison">@comparison</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div>
+            <label for="threshold">Threshold</label>
+            <InputNumber id="threshold" @bind-Value="_form.Threshold" />
+        </div>
+
+        <div>
+            <label for="severity">Severity</label>
+            <InputSelect id="severity" @bind-Value="_form.Severity">
+                @foreach (var severity in Severities)
+                {
+                    <option value="@severity">@severity</option>
+                }
+            </InputSelect>
+        </div>
+
+        <button type="submit" disabled="@_isBusy">Add rule</button>
+    </EditForm>
+</section>
+
+<section>
+    <h2>Existing alert rules</h2>
+
+    @if (_isLoading)
+    {
+        <p>Loading alert rules...</p>
+    }
+    else if (_rules.Count == 0)
+    {
+        <p>No alert rules have been created for this device.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Metric</th>
+                    <th>Condition</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var rule in _rules)
+                {
+                    <tr @key="rule.Id">
+                        <td>@rule.Name</td>
+                        <td>@rule.MetricType</td>
+                        <td>@rule.Operator @rule.Threshold</td>
+                        <td>@rule.Severity</td>
+                        <td>@(rule.IsEnabled ? "Enabled" : "Disabled")</td>
+                        <td>
+                            @if (rule.IsEnabled)
+                            {
+                                <button type="button"
+                                        @onclick="() => SetRuleEnabledAsync(rule.Id, false)"
+                                        disabled="@_isBusy">
+                                    Disable
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button"
+                                        @onclick="() => SetRuleEnabledAsync(rule.Id, true)"
+                                        disabled="@_isBusy">
+                                    Enable
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private static readonly string[] MetricTypes =
+    [
+        "Temperature",
+        "Pressure",
+        "Vibration",
+        "FlowRate",
+        "Humidity",
+        "Voltage"
+    ];
+
+    private static readonly string[] Operators =
+    [
+        "GreaterThan",
+        "LessThan"
+    ];
+
+    private static readonly string[] Severities =
+    [
+        "Info",
+        "Warning",
+        "Critical"
+    ];
+
+    private readonly AlertRuleForm _form = new()
+    {
+        MetricType = "Temperature",
+        Operator = "GreaterThan",
+        Severity = "Warning"
+    };
+
+    private readonly List<AlertRuleDto> _rules = [];
+
+    private ApiProblem? _problem;
+    private string? _successMessage;
+    private bool _isBusy;
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRulesAsync();
+    }
+
+    private async Task LoadRulesAsync()
+    {
+        _isLoading = true;
+        _problem = null;
+
+        try
+        {
+            var rules = await AlertRulesClient.GetForDeviceAsync(Id);
+
+            _rules.Clear();
+            _rules.AddRange(rules);
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task AddRuleAsync()
+    {
+        _isBusy = true;
+        _problem = null;
+        _successMessage = null;
+
+        try
+        {
+            var request = new AddAlertRuleRequest(
+                _form.Name,
+                _form.MetricType,
+                _form.Operator,
+                _form.Threshold,
+                _form.Severity);
+
+            await AlertRulesClient.AddAsync(Id, request);
+
+            _successMessage = "Alert rule added successfully.";
+
+            _form.Name = string.Empty;
+            _form.Threshold = 0;
+
+            await LoadRulesAsync();
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task SetRuleEnabledAsync(Guid ruleId, bool enabled)
+    {
+        _isBusy = true;
+        _problem = null;
+        _successMessage = null;
+
+        try
+        {
+            if (enabled)
+            {
+                await AlertRulesClient.EnableAsync(ruleId);
+                _successMessage = "Alert rule enabled successfully.";
+            }
+            else
+            {
+                await AlertRulesClient.DisableAsync(ruleId);
+                _successMessage = "Alert rule disabled successfully.";
+            }
+
+            await LoadRulesAsync();
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private sealed class AlertRuleForm
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Name { get; set; } = string.Empty;
+
+        public string MetricType { get; set; } = "Temperature";
+
+        public string Operator { get; set; } = "GreaterThan";
+
+        [System.ComponentModel.DataAnnotations.Required]
+        public decimal Threshold { get; set; }
+
+        public string Severity { get; set; } = "Warning";
+    }
+}
+

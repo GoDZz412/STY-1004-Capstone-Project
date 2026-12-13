@@ -12,9 +12,9 @@ builder.Services.AddApiOptions(builder.Configuration);
 builder.Services.AddApiClient<HealthApiClient>();
 
 // Phase 2: uncomment only your own line once your client class exists.
-// builder.Services.AddApiClient<TelemetryApiClient>();
+builder.Services.AddApiClient<TelemetryApiClient>();
 
-// builder.Services.AddApiClient<AlertRulesApiClient>();
+builder.Services.AddApiClient<AlertRulesApiClient>();
 
 // builder.Services.AddApiClient<MaintenanceApiClient>();
 

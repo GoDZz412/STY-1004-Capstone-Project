@@ -1,8 +1,8 @@
 # IoTPlatform: Current Code Structure (Phase 2)
 
 > **Live document** (`docs/PROJECT_STRUCTURE.md`): update it whenever the code structure changes.
-> Snapshot: 2026-12-12 · `Development` (B07, B01, B02, G01, G02, N01, N02) + B03 (maintenance service + endpoints). Prepared by Billy (Member C).
-> `dotnet build`: 0 warnings · `dotnet test`: **268/268 passing** (244 unit + 24 integration).
+> Snapshot: 2026-12-13 · `Development` (B07, B01, B02, G01, G02, N01, N02) + B03 (maintenance service + endpoints) + G03 (devices endpoints + integration tests). Prepared by Billy (Member C); G03 added by Gabriel (Member A).
+> `dotnet build`: 0 warnings · `dotnet test`: **288/288 passing** (244 unit + 44 integration).
 > Phase 2 contract (routes, ports, config keys, who edits what): **`shared/Phase-2/CONTRACT.md`**. Tasks: the team board. Rules: the board's team rules.
 
 ## Branches
@@ -78,7 +78,10 @@ src/
 │   │                            numbers rejected); ProblemDetails + ApiExceptionHandler; Swagger at /swagger (every environment);
 │   │                            GET /health; migrate + seed if Database:MigrateOnStartup; public partial class Program (for WebApplicationFactory)
 │   ├── Controllers/MaintenanceController.cs   (C, B03) GET + POST /api/devices/{id}/maintenance (201, Location = list route)
+│   ├── Controllers/DevicesController.cs      (G, G03) GET /api/devices?status=, GET /{id} (404 when null), POST (201, Location = /api/devices/{id}), POST /{id}/status (200)
 │   ├── Contracts/LogMaintenanceRequest.cs     (C, B03) POST body: maintenanceType, technician, description, performedOnUtc
+│   ├── Contracts/RegisterDeviceRequest.cs     (G, G03) POST body: serialNumber, name, deviceType, location, operatingMin, operatingMax, operatingUnit, installedOnUtc
+│   ├── Contracts/ChangeStatusRequest.cs       (G, G03) POST body: status
 │   ├── Errors/ApiExceptionHandler.cs   (C) exception → status (CONTRACT §4); static Map(exception) → (Status, Title, Detail)
 │   ├── Startup/DatabaseStartup.cs      (C) MigrateAndSeedAsync(): MigrateAsync retried 10 × 5 s, then JsonSeedLoader.SeedAsync
 │   ├── Dockerfile               (C, B02) sdk:10.0 build → aspnet:10.0 run, non-root, port 8080; context = repo root
@@ -104,6 +107,7 @@ tests/IoTPlatform.IntegrationTests/            → Api · MSTest 4.0.2 · Mvc.Te
 ├── CustomWebApplicationFactoryTests.cs   (B, N02) SQLite in use, 8 seeded devices, GET /health 200
 ├── ErrorMappingTests.cs  (C, B01) the CONTRACT §4 table via ApiExceptionHandler.Map (no test server)
 ├── MaintenanceEndpointsTests.cs   (C, B03) GET/POST maintenance: 200, 201 + Location, 400, 404, 409
+├── DevicesEndpointsTests.cs   (G, G03) GET list/filter/by id, POST register, POST status: 200, 201 + Location, 400, 404, 409
 └── MSTestSettings.cs  (DoNotParallelize: shared test server + database)
 tests/IoTPlatform.UnitTests/                   → all 3 projects · MSTest 4.0.2 · EF Core Sqlite 10.0.14 · coverlet.collector 6.0.4
 ├── Domain/            SerialNumber, OperatingRange, DeviceAsset, Entity (A) · TelemetryMetric, AlertRule, DeviceAssetAlertRule (B) ·
@@ -124,3 +128,4 @@ tests/IoTPlatform.UnitTests/                   → all 3 projects · MSTest 4.0.
 - Repository queries: sort/filter by dates or text, **never by `decimal` columns** (SQLite stores them as text).
 
 - Controllers stay thin and never catch exceptions; the error middleware (B01) maps them (CONTRACT §4).
+- Request records in `Api/Contracts`: put `[Required]` on the **constructor parameters** (`[Required] string Name`), never `[property: Required]` (ASP.NET Core throws and the endpoint returns 500). Value types are nullable (`decimal?`, `DateTime?`, enums) so a missing field is a 400.

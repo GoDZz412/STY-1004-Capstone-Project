@@ -132,6 +132,24 @@ public sealed class MaintenanceEndpointsTests
     }
 
     [TestMethod]
+    [DataRow("performedOnUtc")]
+    [DataRow("maintenanceType")]
+    public async Task PostMaintenance_MissingRequiredField_ReturnsBadRequest_AndSavesNothing(string field)
+    {
+        using var factory = new CustomWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var deviceId = await GetDeviceIdAsync(factory, DeviceWithTwoLogs);
+        var body = ValidBody();
+        body.Remove(field);
+
+        var response = await client.PostAsJsonAsync(Route(deviceId), body);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        var list = await client.GetFromJsonAsync<JsonElement>(Route(deviceId));
+        Assert.AreEqual(2, list.GetArrayLength());
+    }
+
+    [TestMethod]
     public async Task GetMaintenance_UnknownDevice_ReturnsNotFound()
     {
         using var factory = new CustomWebApplicationFactory();

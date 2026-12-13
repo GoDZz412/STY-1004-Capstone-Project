@@ -25,12 +25,13 @@ public sealed class MaintenanceController(IMaintenanceService maintenanceService
         [FromBody] LogMaintenanceRequest request,
         CancellationToken cancellationToken)
     {
+        // [Required] on the request guarantees both values here ([ApiController] returns 400 otherwise).
         var log = await maintenanceService.LogAsync(
             id,
-            request.MaintenanceType,
+            request.MaintenanceType!.Value,
             request.Technician,
             request.Description,
-            request.PerformedOnUtc,
+            request.PerformedOnUtc!.Value,
             cancellationToken);
 
         return Created($"/api/devices/{id}/maintenance", log);

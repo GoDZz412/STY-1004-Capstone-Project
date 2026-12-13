@@ -22,7 +22,7 @@ public sealed class TelemetryController(ITelemetryService telemetryService) : Co
             request.RecordedAtUtc,
             cancellationToken);
 
-        return StatusCode(StatusCodes.Status201Created, result);
+        return Created($"/api/devices/{id}/telemetry", result);
     }
 
     [HttpGet]

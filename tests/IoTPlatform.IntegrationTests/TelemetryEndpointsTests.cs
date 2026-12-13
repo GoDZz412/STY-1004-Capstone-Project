@@ -50,6 +50,9 @@ public sealed class TelemetryEndpointsTests
             request);
 
         Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
+        Assert.AreEqual(
+            $"/api/devices/{deviceId}/telemetry",
+            response.Headers.Location?.ToString());
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
 

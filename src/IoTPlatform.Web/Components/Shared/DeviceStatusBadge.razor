@@ -1,0 +1,15 @@
+@* Device status as a labelled badge. The text carries the meaning; the colour only reinforces it. *@
+<span class="badge @CssClass">@DeviceStatusRules.Label(Status)</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public DeviceStatus Status { get; set; }
+
+    private string CssClass => Status switch
+    {
+        DeviceStatus.Active => "active",
+        DeviceStatus.UnderMaintenance => "maintenance",
+        DeviceStatus.Decommissioned => "decommissioned",
+        _ => "provisioned",
+    };
+}

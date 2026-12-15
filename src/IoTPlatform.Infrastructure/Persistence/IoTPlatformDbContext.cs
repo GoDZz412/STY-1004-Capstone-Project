@@ -24,6 +24,16 @@ public sealed class IoTPlatformDbContext : DbContext, IUnitOfWork
     public DbSet<AlertRule> AlertRules => Set<AlertRule>();
     public DbSet<TelemetryMetric> TelemetryMetrics => Set<TelemetryMetric>();
 
+    /// <summary>
+    /// Every time in the domain is UTC, but the database (datetime2) does not store the "kind" of a DateTime,
+    /// so values read back would be <see cref="DateTimeKind.Unspecified"/> and the API would send them without "Z".
+    /// This converter marks every DateTime read from the database as UTC. It changes no column, so no migration is needed.
+    /// </summary>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(IoTPlatformDbContext).Assembly);

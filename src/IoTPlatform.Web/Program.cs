@@ -17,7 +17,7 @@ builder.Services.AddApiClient<TelemetryApiClient>();
 
 builder.Services.AddApiClient<AlertRulesApiClient>();
 
-// builder.Services.AddApiClient<MaintenanceApiClient>();
+builder.Services.AddApiClient<MaintenanceApiClient>();
 
 var app = builder.Build();
 

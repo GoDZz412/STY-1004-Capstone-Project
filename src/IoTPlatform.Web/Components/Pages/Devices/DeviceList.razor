@@ -1,0 +1,143 @@
+@page "/devices"
+@rendermode InteractiveServer
+@inject DevicesApiClient Devices
+
+<PageTitle>IoT Platform: Devices</PageTitle>
+
+<h1>Devices</h1>
+<p class="intro">
+    Every registered device. Open one to change its status, or to reach its telemetry, alert rules and maintenance history.
+</p>
+
+@if (_registered is not null)
+{
+    <p class="notice" role="status">
+        Registered <a href="/devices/@_registered.Id">@_registered.Name</a> (@_registered.SerialNumber).
+        It starts as Provisioned: open it to activate it.
+    </p>
+}
+
+@if (_showRegister)
+{
+    <RegisterDeviceForm OnRegistered="HandleRegisteredAsync" OnCancel="CloseRegister" />
+}
+
+<section aria-labelledby="list-heading">
+    <div class="toolbar">
+        <h2 id="list-heading">Registered devices</h2>
+        <div class="controls">
+            <label for="status-filter">Status</label>
+            <select id="status-filter" @bind="_statusFilter" @bind:after="LoadAsync">
+                <option value="">All statuses</option>
+                @foreach (var status in Enum.GetValues<DeviceStatus>())
+                {
+                    <option value="@status">@DeviceStatusRules.Label(status)</option>
+                }
+            </select>
+            @if (!_showRegister)
+            {
+                <button type="button" class="primary" @onclick="OpenRegister">Register device</button>
+            }
+        </div>
+    </div>
+
+    <ApiErrorAlert Problem="_problem" />
+
+    @if (_loading)
+    {
+        <p class="state" role="status">Loading devices…</p>
+    }
+    else if (_problem is null)
+    {
+        if (_devices.Count == 0)
+        {
+            <p class="state">
+                @if (_statusFilter is null)
+                {
+                    <text>No devices are registered yet. Use Register device to add the first one.</text>
+                }
+                else
+                {
+                    <text>No devices have the status @DeviceStatusRules.Label(_statusFilter.Value). Choose another status or show all devices.</text>
+                }
+            </p>
+        }
+        else
+        {
+            <p class="count" aria-live="polite">@_devices.Count @(_devices.Count == 1 ? "device" : "devices")</p>
+            <div class="table-wrap">
+                <table>
+                    <caption class="visually-hidden">Registered devices</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Serial number</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Location</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Installed</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var device in _devices)
+                        {
+                            <tr>
+                                <td><a href="/devices/@device.Id">@device.Name</a></td>
+                                <td>@device.SerialNumber</td>
+                                <td>@device.DeviceType</td>
+                                <td>@device.Location</td>
+                                <td><DeviceStatusBadge Status="device.Status" /></td>
+                                <td>@device.InstalledOnText</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</section>
+
+@code {
+    private IReadOnlyList<DeviceDto> _devices = [];
+    private DeviceStatus? _statusFilter;
+    private ApiProblem? _problem;
+    private DeviceDto? _registered;
+    private bool _loading = true;
+    private bool _showRegister;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _problem = null;
+        try
+        {
+            _devices = await Devices.ListAsync(_statusFilter);
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+            _devices = [];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void OpenRegister()
+    {
+        _registered = null;
+        _showRegister = true;
+    }
+
+    private void CloseRegister() => _showRegister = false;
+
+    private async Task HandleRegisteredAsync(DeviceDto device)
+    {
+        _registered = device;
+        _showRegister = false;
+        await LoadAsync();
+    }
+}

@@ -1,7 +1,7 @@
 # IoTPlatform: Current Code Structure (Phase 2)
 
 > **Live document** (`docs/PROJECT_STRUCTURE.md`): update it whenever the code structure changes.
-> Snapshot: 2026-12-13 · `Development` (B07, B01, B02, G01, G02, N01, N02) + B03 (maintenance service + endpoints) + G03 (devices endpoints + integration tests). Prepared by Billy (Member C); G03 added by Gabriel (Member A).
+> Snapshot: 2026-12-13 · `Development` (B07, B01, B02, G01, G02, N01, N02) + B03 (maintenance service + endpoints) + G03 (devices endpoints + integration tests) + G05 (web container in Docker Compose). Prepared by Billy (Member C); G03 and G05 added by Gabriel (Member A).
 > `dotnet build`: 0 warnings · `dotnet test`: **288/288 passing** (244 unit + 44 integration).
 > Phase 2 contract (routes, ports, config keys, who edits what): **`shared/Phase-2/CONTRACT.md`**. Tasks: the team board. Rules: the board's team rules.
 
@@ -17,7 +17,8 @@
 
 ```
 docker-compose.yml               (C, B02) db (SQL Server 2022, dev-only SA default, healthcheck, volume mssql-data, no published port)
-                                 + api (8080, waits for db healthy, MigrateOnStartup=true). G05 adds web.
+                                 + api (8080, waits for db healthy, MigrateOnStartup=true)
+                                 + web (G, G05) container port 8080 published as 8081, Api__BaseUrl=http://api:8080, depends_on api
 .dockerignore                    (C, B02) bin/obj, .git, docs, blueprint, tests, global.json (SDK images are 10.0.1xx; global.json pins 10.0.401)
 blueprint/
 └── erd.mmd                      (C) Mermaid ERD, 4 tables; re-checked against the migration in C4
@@ -100,7 +101,8 @@ src/
     │   ├── Layout/                  MainLayout (shell + design tokens), NavMenu (Overview + Devices placeholder; telemetry/alerts/maintenance are reached from the device page)
     │   ├── Shared/ApiErrorAlert     shows an ApiProblem; every page uses it for API errors
     │   └── Pages/                   Home (API connection check) + Error + NotFound
-    ├── appsettings.json         Api:BaseUrl = http://localhost:8080
+    ├── Dockerfile               (G, G05) sdk:10.0 build → aspnet:10.0 run, non-root, port 8080 (published as 8081 by compose); context = repo root
+    ├── appsettings.json         Api:BaseUrl = http://localhost:8080 (Docker: Api__BaseUrl=http://api:8080)
     └── Properties/launchSettings.json   http://localhost:8081
 tests/IoTPlatform.IntegrationTests/            → Api · MSTest 4.0.2 · Mvc.Testing 10.0.14 · EF Core Sqlite 10.0.14   (B07)
 ├── CustomWebApplicationFactory.cs   (B, N02) test server on SQLite in-memory, seeded; one factory per test = fresh database

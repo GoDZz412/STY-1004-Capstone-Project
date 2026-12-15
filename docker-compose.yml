@@ -1,8 +1,9 @@
 # IoTPlatform: run everything with   docker compose up --build
 #   API + Swagger: http://localhost:8080/swagger
+#   UI:            http://localhost:8081
 # Reset the database:                docker compose down -v
 #
-# B02 (Billy): db + api. G05 (Gabriel) adds the web service below the api service.
+# B02 (Billy): db + api. G05 (Gabriel): web.
 #
 # The SA password below is a DEV-ONLY default so a fresh clone works without setup. It is not a real credential:
 # the database port is not published, so only the containers on this compose network can reach SQL Server.
@@ -36,6 +37,17 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: src/IoTPlatform.Web/Dockerfile
+    ports:
+      - "8081:8080"
+    environment:
+      Api__BaseUrl: http://api:8080
+    depends_on:
+      - api
 
 volumes:
   mssql-data:

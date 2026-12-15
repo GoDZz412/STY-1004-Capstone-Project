@@ -1,6 +1,6 @@
 @page "/devices/{Id:guid}/telemetry"
+@rendermode InteractiveServer
 @inject TelemetryApiClient TelemetryClient
-
 <PageTitle>Device Telemetry</PageTitle>
 
 <h1>Device Telemetry</h1>
@@ -44,7 +44,7 @@
         </div>
 
         <div>
-            <label for="recordedAt">Recorded at (local time)</label>
+            <label for="recordedAt">Recorded at (UTC)</label>
             <InputDate id="recordedAt" Type="InputDateType.DateTimeLocal" @bind-Value="_form.RecordedAtLocal" />
         </div>
 
@@ -68,7 +68,7 @@
                 @foreach (var rule in _recordResult.TriggeredRules)
                 {
                     <li>
-                        <strong>@rule.Name</strong> —
+                        <strong>@rule.Name</strong> -
                         @rule.Severity
                     </li>
                 }
@@ -103,7 +103,7 @@
         <table>
             <thead>
                 <tr>
-                    <th>Recorded at (local time)</th>
+                    <th>Recorded at (UTC)</th>
                     <th>Metric</th>
                     <th>Value</th>
                     <th>Unit</th>

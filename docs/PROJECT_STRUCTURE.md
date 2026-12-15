@@ -1,8 +1,8 @@
 # IoTPlatform: Current Code Structure (Phase 2)
 
 > **Live document** (`docs/PROJECT_STRUCTURE.md`): update it whenever the code structure changes.
-> Snapshot: 2026-12-10 · `Development` + B07 (kick-off) + B01 (API host) + B02 (Docker: db + api) + G02 (Web shell). Prepared by Billy (Member C).
-> `dotnet build`: 0 warnings · `dotnet test`: **235/235 passing** (224 unit + 11 integration: B01's `ErrorMappingTests`).
+> Snapshot: 2026-12-13 · `Development` (B07, B01, B02, G01, G02, N01, N02) + B03 (maintenance service + endpoints) + G03 (devices endpoints + integration tests). Prepared by Billy (Member C); G03 added by Gabriel (Member A).
+> `dotnet build`: 0 warnings · `dotnet test`: **288/288 passing** (244 unit + 44 integration).
 > Phase 2 contract (routes, ports, config keys, who edits what): **`shared/Phase-2/CONTRACT.md`**. Tasks: the team board. Rules: the board's team rules.
 
 ## Branches
@@ -57,7 +57,7 @@ src/
 │   ├── DTOs/                                 <Entity>Dto + <Entity>Mappings.ToDto() for all 4 entities (A, B, C)
 │   ├── Exceptions/                           NotFoundException, ConflictException   (G01)
 │   ├── Services/                             IDeviceAssetService + DeviceAssetService (A, G01) · ITelemetryService, IAlertRuleService (B, N01) ·
-│   │                                         IMaintenanceService (C, interface from B07; implemented in B03)
+│   │                                         IMaintenanceService (C, B07) + MaintenanceService (C, B03)
 │   └── DependencyInjection.cs                AddApplication(): one AddScoped line per service owner
 ├── IoTPlatform.Infrastructure/                → Application, Domain · EF Core 10.0.14
 │   ├── Persistence/
@@ -77,6 +77,11 @@ src/
 │   ├── Program.cs               (C) ConnectionStrings:IoTPlatform → AddInfrastructure + AddApplication + controllers (enums as strings,
 │   │                            numbers rejected); ProblemDetails + ApiExceptionHandler; Swagger at /swagger (every environment);
 │   │                            GET /health; migrate + seed if Database:MigrateOnStartup; public partial class Program (for WebApplicationFactory)
+│   ├── Controllers/MaintenanceController.cs   (C, B03) GET + POST /api/devices/{id}/maintenance (201, Location = list route)
+│   ├── Controllers/DevicesController.cs      (G, G03) GET /api/devices?status=, GET /{id} (404 when null), POST (201, Location = /api/devices/{id}), POST /{id}/status (200)
+│   ├── Contracts/LogMaintenanceRequest.cs     (C, B03) POST body: maintenanceType, technician, description, performedOnUtc
+│   ├── Contracts/RegisterDeviceRequest.cs     (G, G03) POST body: serialNumber, name, deviceType, location, operatingMin, operatingMax, operatingUnit, installedOnUtc
+│   ├── Contracts/ChangeStatusRequest.cs       (G, G03) POST body: status
 │   ├── Errors/ApiExceptionHandler.cs   (C) exception → status (CONTRACT §4); static Map(exception) → (Status, Title, Detail)
 │   ├── Startup/DatabaseStartup.cs      (C) MigrateAndSeedAsync(): MigrateAsync retried 10 × 5 s, then JsonSeedLoader.SeedAsync
 │   ├── Dockerfile               (C, B02) sdk:10.0 build → aspnet:10.0 run, non-root, port 8080; context = repo root
@@ -98,12 +103,16 @@ src/
     ├── appsettings.json         Api:BaseUrl = http://localhost:8080
     └── Properties/launchSettings.json   http://localhost:8081
 tests/IoTPlatform.IntegrationTests/            → Api · MSTest 4.0.2 · Mvc.Testing 10.0.14 · EF Core Sqlite 10.0.14   (B07)
+├── CustomWebApplicationFactory.cs   (B, N02) test server on SQLite in-memory, seeded; one factory per test = fresh database
+├── CustomWebApplicationFactoryTests.cs   (B, N02) SQLite in use, 8 seeded devices, GET /health 200
 ├── ErrorMappingTests.cs  (C, B01) the CONTRACT §4 table via ApiExceptionHandler.Map (no test server)
+├── MaintenanceEndpointsTests.cs   (C, B03) GET/POST maintenance: 200, 201 + Location, 400, 404, 409
+├── DevicesEndpointsTests.cs   (G, G03) GET list/filter/by id, POST register, POST status: 200, 201 + Location, 400, 404, 409
 └── MSTestSettings.cs  (DoNotParallelize: shared test server + database)
 tests/IoTPlatform.UnitTests/                   → all 3 projects · MSTest 4.0.2 · EF Core Sqlite 10.0.14 · coverlet.collector 6.0.4
 ├── Domain/            SerialNumber, OperatingRange, DeviceAsset, Entity (A) · TelemetryMetric, AlertRule, DeviceAssetAlertRule (B) ·
 │                      MaintenanceLog, DeviceAssetMaintenance (C)   (all *Tests)
-├── Application/       DeviceAssetMappingsTests, DeviceAssetServiceTests (A) · AlertRule/TelemetryMetricMappingsTests (B) · MaintenanceLogMappingsTests (C)
+├── Application/       DeviceAssetMappingsTests, DeviceAssetServiceTests (A) · AlertRule/TelemetryMetricMappingsTests (B) · MaintenanceLogMappingsTests, MaintenanceServiceTests (C)
 ├── Infrastructure/    DeviceAssetRepositoryTests (A) · AlertRule/TelemetryMetricRepositoryTests (B) · MaintenanceLogRepositoryTests, SqliteTestDatabaseTests (C)
 ├── TestHelpers/       SqliteTestDatabase (C) · FakeDeviceAssetRepository, FakeUnitOfWork (A)
 └── MSTestSettings.cs  (method-level parallel tests)
@@ -119,3 +128,4 @@ tests/IoTPlatform.UnitTests/                   → all 3 projects · MSTest 4.0.
 - Repository queries: sort/filter by dates or text, **never by `decimal` columns** (SQLite stores them as text).
 
 - Controllers stay thin and never catch exceptions; the error middleware (B01) maps them (CONTRACT §4).
+- Request records in `Api/Contracts`: put `[Required]` on the **constructor parameters** (`[Required] string Name`), never `[property: Required]` (ASP.NET Core throws and the endpoint returns 500). Value types are nullable (`decimal?`, `DateTime?`, enums) so a missing field is a 400.

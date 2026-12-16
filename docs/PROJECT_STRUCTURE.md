@@ -1,7 +1,7 @@
 # IoTPlatform: Current Code Structure (Phase 2)
 
 > **Live document** (`docs/PROJECT_STRUCTURE.md`): update it whenever the code structure changes.
-> Snapshot: 2026-12-15 · `Development` (B07, B01, B02, G01, G02, N01, N02, B03, G03, N03) + B04 (UTC dates + maintenance page) + G05 (web container in Docker Compose). Prepared by Billy (Member C); G03 and G05 added by Gabriel (Member A).
+> Snapshot: 2026-12-15 · `Development` (B07, B01, B02, G01, G02, N01, N02, B03, G03, N03) + B04 (UTC dates + maintenance page) + G05 (web container in Docker Compose) + G07 (Web image publish restores with the Razor files). Prepared by Billy (Member C); G03, G05 and G07 added by Gabriel (Member A).
 > `dotnet build`: 0 warnings · `dotnet test`: **301/301 passing** (244 unit + 57 integration).
 > Phase 2 contract (routes, ports, config keys, who edits what): **`shared/Phase-2/CONTRACT.md`**. Tasks: the team board. Rules: the board's team rules.
 
@@ -110,7 +110,8 @@ src/
     │   ├── Shared/ApiErrorAlert     shows an ApiProblem; every page uses it for API errors
     │   └── Pages/                   Home (API connection check) + Error + NotFound
     │       └── Maintenance/         (C, B04) /devices/{id}/maintenance: history (newest first) + log form; InteractiveServer
-    ├── Dockerfile               (G, G05) sdk:10.0 build → aspnet:10.0 run, non-root, port 8080 (published as 8081 by compose); context = repo root
+    ├── Dockerfile               (G, G05, G07) sdk:10.0 build → aspnet:10.0 run, non-root, port 8080 (published as 8081 by compose); context = repo root;
+    │                            publish has no --no-restore: the SDK adds blazor.web.js only when it sees .razor files (G07)
     ├── appsettings.json         Api:BaseUrl = http://localhost:8080 (Docker: Api__BaseUrl=http://api:8080)
     └── Properties/launchSettings.json   http://localhost:8081
 tests/IoTPlatform.IntegrationTests/            → Api · MSTest 4.0.2 · Mvc.Testing 10.0.14 · EF Core Sqlite 10.0.14   (B07)

@@ -4,8 +4,10 @@
 @inject DevicesApiClient DevicesClient
 <PageTitle>Device Telemetry</PageTitle>
 
+<BackButton Href="@($"/devices/{Id}")" Label="Back to device" />
+
 <h1>Device Telemetry</h1>
-<p>Record a telemetry reading and review the device's historical readings.</p>
+<p class="intro">Record a telemetry reading and review the device's historical readings.</p>
 
 @if (_problem is not null)
 {
@@ -14,19 +16,20 @@
 
 @if (_successMessage is not null)
 {
-    <p class="success-message" role="status">@_successMessage</p>
+    <p class="notice" role="status">@_successMessage</p>
 }
 
 @if (_device?.Status != DeviceStatus.Decommissioned)
 {
-<section>
+<section class="panel">
     <h2>Record telemetry</h2>
 
     <EditForm Model="_form" OnValidSubmit="RecordTelemetryAsync">
         <DataAnnotationsValidator />
         <ValidationSummary />
 
-        <div>
+        <div class="grid">
+        <div class="field">
             <label for="metricType">Metric type</label>
             <InputSelect id="metricType" @bind-Value="_form.MetricType">
                 @foreach (var metric in MetricTypes)
@@ -36,40 +39,44 @@
             </InputSelect>
         </div>
 
-        <div>
+        <div class="field">
             <label for="readingValue">Value</label>
             <InputNumber id="readingValue" @bind-Value="_form.Value" />
         </div>
 
-        <div>
+        <div class="field">
             <label for="unit">Unit</label>
             <InputText id="unit" @bind-Value="_form.Unit" />
         </div>
 
-        <div>
+        <div class="field">
             <label for="recordedAt">Recorded at (UTC)</label>
             <InputDate id="recordedAt" Type="InputDateType.DateTimeLocal" @bind-Value="_form.RecordedAtUtc" />
         </div>
+        </div>
 
-        <button type="submit" disabled="@_isBusy">Record reading</button>
+        <div class="actions">
+            <button type="submit" disabled="@_isBusy">Record reading</button>
+        </div>
     </EditForm>
 </section>
 }
 else
 {
-    <p role="status">This device is decommissioned. New telemetry readings cannot be recorded.</p>
+    <p class="state" role="status">This device is decommissioned. New telemetry readings cannot be recorded.</p>
 }
 
 @if (_recordResult is not null)
 {
     <section>
         <h2>Recording result</h2>
-        <p>Reading recorded successfully.</p>
+        <p class="notice">Reading recorded successfully.</p>
 
         @if (_recordResult.TriggeredRules.Count > 0)
         {
+            <div class="notice alert">
             <p role="alert">
-                Alert triggered: @_recordResult.TriggeredRules.Count rule(s) triggered.
+                <strong>Alert triggered:</strong> @_recordResult.TriggeredRules.Count rule(s) triggered.
             </p>
 
             <ul>
@@ -81,10 +88,11 @@ else
                     </li>
                 }
             </ul>
+            </div>
         }
         else
         {
-            <p>No alert rules were triggered.</p>
+            <p class="state">No alert rules were triggered.</p>
         }
     </section>
 }
@@ -92,22 +100,25 @@ else
 <section>
     <h2>Telemetry history</h2>
 
-    <div>
-        <label for="fromDate">From</label>
-        <InputDate id="fromDate" @bind-Value="_fromDate" />
-    </div>
+    <div class="toolbar">
+        <div class="control">
+            <label for="fromDate">From</label>
+            <InputDate id="fromDate" @bind-Value="_fromDate" />
+        </div>
 
-    <div>
-        <label for="toDate">To</label>
-        <InputDate id="toDate" @bind-Value="_toDate" />
-    </div>
+        <div class="control">
+            <label for="toDate">To</label>
+            <InputDate id="toDate" @bind-Value="_toDate" />
+        </div>
 
-    <button type="button" @onclick="LoadTelemetryAsync" disabled="@_isBusy">
-        Load readings
-    </button>
+        <button type="button" @onclick="LoadTelemetryAsync" disabled="@_isBusy">
+            Load readings
+        </button>
+    </div>
 
     @if (_readings.Count > 0)
     {
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
@@ -129,10 +140,11 @@ else
                 }
             </tbody>
         </table>
+        </div>
     }
     else
     {
-        <p>No telemetry readings found for this time window.</p>
+        <p class="state">No telemetry readings found for this time window.</p>
     }
 </section>
 

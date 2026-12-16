@@ -1,4 +1,4 @@
-﻿# STY-1004 Capstone Project — Industrial IoT Asset & Telemetry Platform
+# STY-1004 Capstone Project — Industrial IoT Asset & Telemetry Platform
 
 An Industrial IoT platform for managing connected industrial devices and their operational data. The platform tracks device assets, telemetry readings, configurable alert rules, and maintenance history.
 
@@ -56,10 +56,11 @@ Make sure Docker Desktop is running. Open a terminal in the repository root and 
 docker compose up --build
 ```
 
-The current Docker Compose configuration starts:
+The current Docker Compose configuration starts all three services:
 
 - SQL Server 2022 (`db`)
 - ASP.NET Core API (`api`)
+- Blazor Web app (`web`)
 
 The API waits for the database health check before starting. Database migrations and sample-data seeding run automatically in Docker.
 
@@ -72,15 +73,7 @@ The API waits for the database health check before starting. Database migrations
 | API health check | http://localhost:8080/health |
 | Blazor Web app | http://localhost:8081 |
 
-**Important:** The current Compose file starts the database and API. The Blazor Web app runs separately.
-
-To start the Blazor Web app, open a second terminal from the repository root:
-
-```powershell
-dotnet run --project src/IoTPlatform.Web
-```
-
-Open http://localhost:8081.
+The Blazor Web app starts automatically with Docker Compose. No separate terminal or `dotnet run` command is required.
 
 ### Stop and reset Docker
 
@@ -121,6 +114,12 @@ The default local connection string points to:
 `(localdb)\MSSQLLocalDB`
 
 The database name is `IoTPlatformDb`.
+
+Install the Entity Framework Core CLI tool (once):
+
+```powershell
+dotnet tool install --global dotnet-ef --version 10.0.14
+```
 
 Apply the existing migrations:
 
@@ -212,3 +211,4 @@ STY-1004-Capstone-Project/
 - API: http://localhost:8080
 - Swagger: http://localhost:8080/swagger
 - Health check: http://localhost:8080/health
+

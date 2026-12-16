@@ -14,6 +14,11 @@
     --amber-bg: #FFF4E5;
     --fault: #A3262A;
     --fault-bg: #FDECEC;
+    /* Sidebar colour reused by the device table and the register / log maintenance forms. */
+    --console-light: #2B3A41;
+    --console-line: #3E5059;
+    --console-link: #7FD6DE;
+    --console-fault: #FF9B9B;
 
     background: var(--panel);
     color: var(--ink);
@@ -63,8 +68,10 @@
     font-size: 0.85rem;
 }
 
+/* Fills the space next to the sidebar at any window width. */
 .content {
-    max-width: 64rem;
+    box-sizing: border-box;
+    min-width: 0;
     padding: 2rem clamp(1rem, 4vw, 3rem);
     width: 100%;
 }

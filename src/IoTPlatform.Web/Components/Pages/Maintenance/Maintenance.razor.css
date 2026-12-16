@@ -1,8 +1,4 @@
 /* Same look as the device pages (G04): design tokens from MainLayout. */
-.back {
-    margin: 0 0 1rem;
-}
-
 .intro {
     color: var(--muted);
     max-width: 42rem;
@@ -18,11 +14,22 @@ section {
     margin-bottom: 2rem;
 }
 
+/* Log form in the sidebar colour; input fields use the lighter shade (same as the register form). */
 .panel {
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--console);
+    border: 1px solid var(--console);
     border-radius: 0.4rem;
+    color: var(--console-text);
     padding: 1rem 1.25rem 1.25rem;
+}
+
+.panel h2,
+.panel label {
+    color: #FFFFFF;
+}
+
+.panel .state {
+    color: var(--console-muted);
 }
 
 .grid {
@@ -147,4 +154,29 @@ th {
     position: absolute;
     white-space: nowrap;
     width: 1px;
+}
+
+/* Log form inputs: lighter shade of the sidebar colour, light text. */
+.panel .field ::deep input,
+.panel .field ::deep select,
+.panel .field ::deep textarea {
+    background: var(--console-light);
+    border-color: var(--console-line);
+    color: #FFFFFF;
+    color-scheme: dark;
+}
+
+.panel .field ::deep .invalid {
+    border-color: var(--console-fault);
+}
+
+.panel .field ::deep .validation-message {
+    color: var(--console-fault);
+}
+
+.panel .field ::deep input:focus-visible,
+.panel .field ::deep select:focus-visible,
+.panel .field ::deep textarea:focus-visible,
+.panel button:focus-visible {
+    outline-color: var(--console-link);
 }

@@ -161,3 +161,12 @@ table button:focus-visible {
 .rule-status.on {
     --tone: var(--ok);
 }
+
+/* Disable: same white button with a red outline as the Decommission button on the device page. */
+button.danger-outline,
+button.danger-outline:hover:not(:disabled) {
+    background: var(--surface);
+    border-color: var(--fault);
+    color: var(--fault);
+    font-weight: 400;
+}

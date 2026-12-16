@@ -101,27 +101,42 @@ a:focus-visible {
     padding: 0.6rem 0.9rem;
 }
 
+/* History table in the sidebar colour: rows alternate between the sidebar colour and a lighter shade
+   (same as the devices, telemetry and alert rules tables). */
 .table-wrap {
+    background: var(--console);
+    border: 1px solid var(--console);
+    border-radius: 0.4rem;
     overflow-x: auto;
 }
 
 table {
     border-collapse: collapse;
+    color: var(--console-text);
     width: 100%;
 }
 
 th,
 td {
-    border-bottom: 1px solid var(--line);
-    padding: 0.55rem 0.75rem;
+    padding: 0.65rem 0.9rem;
     text-align: left;
     vertical-align: top;
 }
 
 th {
-    color: var(--muted);
+    background: var(--console);
+    border-bottom: 2px solid var(--console-line);
+    color: #FFFFFF;
     font-size: 0.85rem;
     font-weight: 600;
+}
+
+tbody tr:nth-child(odd) {
+    background: var(--console);
+}
+
+tbody tr:nth-child(even) {
+    background: var(--console-light);
 }
 
 .when {

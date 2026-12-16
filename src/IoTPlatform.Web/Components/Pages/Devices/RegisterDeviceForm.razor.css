@@ -84,3 +84,12 @@ button:focus-visible {
 }
 
 /* Buttons: global style in wwwroot/app.css. */
+
+/* Cancel keeps its original white style. */
+button.secondary,
+button.secondary:hover:not(:disabled) {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--ink);
+    font-weight: 400;
+}

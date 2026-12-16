@@ -74,7 +74,7 @@
 
         <div class="actions">
             <button type="submit" class="primary" disabled="@_submitting">@(_submitting ? "Registering…" : "Register device")</button>
-            <button type="button" disabled="@_submitting" @onclick="() => OnCancel.InvokeAsync()">Cancel</button>
+            <button type="button" class="secondary" disabled="@_submitting" @onclick="() => OnCancel.InvokeAsync()">Cancel</button>
         </div>
     </EditForm>
 </section>

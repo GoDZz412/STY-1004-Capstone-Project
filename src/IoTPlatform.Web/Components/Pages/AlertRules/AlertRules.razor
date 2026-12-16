@@ -119,7 +119,7 @@ else
                         <td>
                             @if (rule.IsEnabled)
                             {
-                                <button type="button"
+                                <button type="button" class="danger-outline"
                                         @onclick="() => SetRuleEnabledAsync(rule.Id, false)"
                                         disabled="@_isBusy">
                                     Disable

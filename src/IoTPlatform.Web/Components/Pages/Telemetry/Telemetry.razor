@@ -48,7 +48,7 @@
 
         <div>
             <label for="recordedAt">Recorded at (UTC)</label>
-            <InputDate id="recordedAt" Type="InputDateType.DateTimeLocal" @bind-Value="_form.RecordedAtLocal" />
+            <InputDate id="recordedAt" Type="InputDateType.DateTimeLocal" @bind-Value="_form.RecordedAtUtc" />
         </div>
 
         <button type="submit" disabled="@_isBusy">Record reading</button>
@@ -156,7 +156,7 @@ else
     {
         MetricType = "Temperature",
         Unit = "C",
-        RecordedAtLocal = DateTime.Now
+        RecordedAtUtc = DateTime.UtcNow
     };
 
     private readonly List<TelemetryMetricDto> _readings = [];
@@ -191,7 +191,7 @@ else
 
         try
         {
-            var recordedAtUtc = _form.RecordedAtLocal.ToUniversalTime();
+            var recordedAtUtc = DateTime.SpecifyKind(_form.RecordedAtUtc, DateTimeKind.Utc);
 
             var request = new RecordTelemetryRequest(
                 _form.MetricType,
@@ -245,11 +245,7 @@ else
         [System.ComponentModel.DataAnnotations.Required]
         public string Unit { get; set; } = "C";
 
-        public DateTime RecordedAtLocal { get; set; } = DateTime.Now;
+        public DateTime RecordedAtUtc { get; set; } = DateTime.UtcNow;
     }
 }
-
-
-
-
 

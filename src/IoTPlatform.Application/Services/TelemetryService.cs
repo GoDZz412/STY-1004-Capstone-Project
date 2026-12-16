@@ -46,11 +46,6 @@ public sealed class TelemetryService : ITelemetryService
 
         device.EnsureCanRecordTelemetry();
 
-        if (device.Status == IoTPlatform.Domain.Enums.DeviceStatus.Decommissioned)
-        {
-            throw new DeviceDecommissionedException(device.Id);
-        }
-
         var reading = new TelemetryMetric(
             deviceAssetId,
             metricType,
@@ -88,7 +83,7 @@ public sealed class TelemetryService : ITelemetryService
             throw new DomainValidationException(
                 "The from date must be earlier than or equal to the to date.");
         }
-        var device = await _devices.GetByIdAsync(deviceAssetId, cancellationToken)
+        _ = await _devices.GetByIdAsync(deviceAssetId, cancellationToken)
             ?? throw new NotFoundException(nameof(DeviceAsset), deviceAssetId);
         var readings = await _metrics.GetForDeviceAsync(
             deviceAssetId,
@@ -99,4 +94,3 @@ public sealed class TelemetryService : ITelemetryService
         return readings.Select(reading => reading.ToDto()).ToList();
     }
 }
-

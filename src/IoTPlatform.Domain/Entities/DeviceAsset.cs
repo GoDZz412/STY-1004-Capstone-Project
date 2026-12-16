@@ -91,9 +91,9 @@ public sealed class DeviceAsset : Entity
             throw new DeviceDecommissionedException(Id);
     }
     public void EnsureCanRecordTelemetry()
-{
-    EnsureNotDecommissioned();
-}
+    {
+        EnsureNotDecommissioned();
+    }
 
     public AlertRule AddAlertRule(string name, MetricType metricType, ComparisonOperator @operator,
                                   decimal threshold, AlertSeverity severity)

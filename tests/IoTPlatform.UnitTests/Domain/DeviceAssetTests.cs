@@ -84,7 +84,7 @@ public class DeviceAssetTests
             new DeviceAsset(SerialNumber.Create("IOT-0042-PX"), "n", DeviceType.Sensor, "l",
                             null!, DateTime.UtcNow.AddDays(-1)));
     
-        // ---- lifecycle table (PHASE_1 §3.4, 4x4 = 16 cells) ----
+// ---- lifecycle table (PHASE_1 §3.4, 4x4 = 16 cells) ----
 
     [TestMethod]
     // from Provisioned
@@ -271,5 +271,23 @@ public class DeviceAssetTests
 
         Assert.IsEmpty(device.AlertRules);
         Assert.IsEmpty(device.MaintenanceLogs);
+    }
+        [TestMethod]
+    public void EnsureCanRecordTelemetry_WhenDecommissioned_Throws()
+    {
+        var device = Create();
+        device.Decommission();
+
+        Assert.ThrowsExactly<DeviceDecommissionedException>(
+            () => device.EnsureCanRecordTelemetry());
+    }
+
+    [TestMethod]
+    public void EnsureCanRecordTelemetry_WhenActive_DoesNotThrow()
+    {
+        var device = Create();
+        device.Activate();
+
+        device.EnsureCanRecordTelemetry();
     }
 }

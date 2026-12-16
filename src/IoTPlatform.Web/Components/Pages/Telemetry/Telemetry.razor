@@ -1,6 +1,7 @@
 @page "/devices/{Id:guid}/telemetry"
 @rendermode InteractiveServer
 @inject TelemetryApiClient TelemetryClient
+@inject DevicesApiClient DevicesClient
 <PageTitle>Device Telemetry</PageTitle>
 
 <h1>Device Telemetry</h1>
@@ -16,6 +17,8 @@
     <p class="success-message" role="status">@_successMessage</p>
 }
 
+@if (_device?.Status != DeviceStatus.Decommissioned)
+{
 <section>
     <h2>Record telemetry</h2>
 
@@ -45,12 +48,17 @@
 
         <div>
             <label for="recordedAt">Recorded at (UTC)</label>
-            <InputDate id="recordedAt" Type="InputDateType.DateTimeLocal" @bind-Value="_form.RecordedAtLocal" />
+            <InputDate id="recordedAt" Type="InputDateType.DateTimeLocal" @bind-Value="_form.RecordedAtUtc" />
         </div>
 
         <button type="submit" disabled="@_isBusy">Record reading</button>
     </EditForm>
 </section>
+}
+else
+{
+    <p role="status">This device is decommissioned. New telemetry readings cannot be recorded.</p>
+}
 
 @if (_recordResult is not null)
 {
@@ -113,7 +121,7 @@
                 @foreach (var reading in _readings)
                 {
                     <tr>
-                        <td>@reading.RecordedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td>@reading.RecordedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
                         <td>@reading.MetricType</td>
                         <td>@reading.Value</td>
                         <td>@reading.Unit</td>
@@ -132,6 +140,8 @@
     [Parameter]
     public Guid Id { get; set; }
 
+    private DeviceDto? _device;
+
     private static readonly string[] MetricTypes =
     [
         "Temperature",
@@ -146,7 +156,7 @@
     {
         MetricType = "Temperature",
         Unit = "C",
-        RecordedAtLocal = DateTime.Now
+        RecordedAtUtc = DateTime.UtcNow
     };
 
     private readonly List<TelemetryMetricDto> _readings = [];
@@ -160,6 +170,15 @@
 
     protected override async Task OnInitializedAsync()
     {
+        try
+        {
+            _device = await DevicesClient.GetByIdAsync(Id);
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+        }
+
         await LoadTelemetryAsync();
     }
 
@@ -172,7 +191,7 @@
 
         try
         {
-            var recordedAtUtc = _form.RecordedAtLocal.ToUniversalTime();
+            var recordedAtUtc = DateTime.SpecifyKind(_form.RecordedAtUtc, DateTimeKind.Utc);
 
             var request = new RecordTelemetryRequest(
                 _form.MetricType,
@@ -226,11 +245,7 @@
         [System.ComponentModel.DataAnnotations.Required]
         public string Unit { get; set; } = "C";
 
-        public DateTime RecordedAtLocal { get; set; } = DateTime.Now;
+        public DateTime RecordedAtUtc { get; set; } = DateTime.UtcNow;
     }
 }
-
-
-
-
 

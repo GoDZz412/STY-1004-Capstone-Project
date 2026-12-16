@@ -1,8 +1,4 @@
 /* Same look as the device pages (G04): design tokens from MainLayout. */
-.back {
-    margin: 0 0 1rem;
-}
-
 .intro {
     color: var(--muted);
     max-width: 42rem;
@@ -18,11 +14,22 @@ section {
     margin-bottom: 2rem;
 }
 
+/* Log form in the sidebar colour; input fields use the lighter shade (same as the register form). */
 .panel {
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--console);
+    border: 1px solid var(--console);
     border-radius: 0.4rem;
+    color: var(--console-text);
     padding: 1rem 1.25rem 1.25rem;
+}
+
+.panel h2,
+.panel label {
+    color: #FFFFFF;
+}
+
+.panel .state {
+    color: var(--console-muted);
 }
 
 .grid {
@@ -44,8 +51,7 @@ label {
 
 .field ::deep input,
 .field ::deep select,
-.field ::deep textarea,
-button {
+.field ::deep textarea {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 0.3rem;
@@ -71,22 +77,7 @@ button {
     margin-top: 0.5rem;
 }
 
-button {
-    cursor: pointer;
-    padding: 0.45rem 0.8rem;
-}
-
-button.primary {
-    background: var(--signal);
-    border-color: var(--signal);
-    color: #FFFFFF;
-    font-weight: 600;
-}
-
-button:disabled {
-    cursor: default;
-    opacity: 0.6;
-}
+/* Buttons: global style in wwwroot/app.css. */
 
 .field ::deep input:focus-visible,
 .field ::deep select:focus-visible,
@@ -110,27 +101,42 @@ a:focus-visible {
     padding: 0.6rem 0.9rem;
 }
 
+/* History table in the sidebar colour: rows alternate between the sidebar colour and a lighter shade
+   (same as the devices, telemetry and alert rules tables). */
 .table-wrap {
+    background: var(--console);
+    border: 1px solid var(--console);
+    border-radius: 0.4rem;
     overflow-x: auto;
 }
 
 table {
     border-collapse: collapse;
+    color: var(--console-text);
     width: 100%;
 }
 
 th,
 td {
-    border-bottom: 1px solid var(--line);
-    padding: 0.55rem 0.75rem;
+    padding: 0.65rem 0.9rem;
     text-align: left;
     vertical-align: top;
 }
 
 th {
-    color: var(--muted);
+    background: var(--console);
+    border-bottom: 2px solid var(--console-line);
+    color: #FFFFFF;
     font-size: 0.85rem;
     font-weight: 600;
+}
+
+tbody tr:nth-child(odd) {
+    background: var(--console);
+}
+
+tbody tr:nth-child(even) {
+    background: var(--console-light);
 }
 
 .when {
@@ -147,4 +153,29 @@ th {
     position: absolute;
     white-space: nowrap;
     width: 1px;
+}
+
+/* Log form inputs: lighter shade of the sidebar colour, light text. */
+.panel .field ::deep input,
+.panel .field ::deep select,
+.panel .field ::deep textarea {
+    background: var(--console-light);
+    border-color: var(--console-line);
+    color: #FFFFFF;
+    color-scheme: dark;
+}
+
+.panel .field ::deep .invalid {
+    border-color: var(--console-fault);
+}
+
+.panel .field ::deep .validation-message {
+    color: var(--console-fault);
+}
+
+.panel .field ::deep input:focus-visible,
+.panel .field ::deep select:focus-visible,
+.panel .field ::deep textarea:focus-visible,
+.panel button:focus-visible {
+    outline-color: var(--console-link);
 }

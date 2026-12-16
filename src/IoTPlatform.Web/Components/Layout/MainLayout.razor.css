@@ -3,24 +3,30 @@
     --console: #1E2A30;
     --console-text: #C9D4D8;
     --console-muted: #8DA0A8;
-    --panel: #F3F4F0;
+    --panel: #CDD5D9;
     --surface: #FFFFFF;
     --ink: #1C2429;
     --muted: #4F5E66;
     --line: #D9DDD6;
     --signal: #0E7C86;
+    --signal-hover: #0A646C;
     --ok: #2F8F5B;
     --amber: #8A4B08;
     --amber-bg: #FFF4E5;
     --fault: #A3262A;
     --fault-bg: #FDECEC;
+    /* Sidebar colour reused by the device table and the register / log maintenance forms. */
+    --console-light: #2B3A41;
+    --console-line: #3E5059;
+    --console-link: #7FD6DE;
+    --console-fault: #FF9B9B;
 
     background: var(--panel);
     color: var(--ink);
     display: grid;
     font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
     grid-template-columns: 15rem minmax(0, 1fr);
-    min-height: 100vh;
+    height: 100vh;
 }
 
 .skip-link {
@@ -39,6 +45,7 @@
 
 .sidebar {
     background: var(--console);
+    box-sizing: border-box; /* padding inside the 100vh, so the sidebar never makes the window scroll */
     color: var(--console-text);
     height: 100vh;
     padding: 1.5rem 0.75rem;
@@ -63,15 +70,25 @@
     font-size: 0.85rem;
 }
 
+/* Fills the space next to the sidebar. Only this area scrolls; the sidebar stays put. */
 .content {
-    max-width: 64rem;
+    box-sizing: border-box;
+    height: 100vh;
+    min-width: 0;
+    overflow-y: auto;
     padding: 2rem clamp(1rem, 4vw, 3rem);
     width: 100%;
 }
 
 @media (max-width: 767.98px) {
+    /* Narrow windows: the sidebar becomes a bar on top that stays put; only the content below it scrolls. */
     .shell {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .content {
+        height: auto;
     }
 
     .sidebar {

@@ -1,0 +1,14 @@
+@* Button-styled link back to the parent page. A link (not a <button>) because it navigates. *@
+<p class="back-row">
+    <a class="back-button" href="@Href"><span aria-hidden="true">&larr;</span> @Label</a>
+</p>
+
+@code {
+    /// <summary>The page to go back to, e.g. "/devices" or "/devices/{id}".</summary>
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = "";
+
+    /// <summary>Text on the button, e.g. "Back to devices".</summary>
+    [Parameter]
+    public string Label { get; set; } = "Back";
+}

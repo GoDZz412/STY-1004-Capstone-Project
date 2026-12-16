@@ -1,17 +1,20 @@
+/* Form in the sidebar colour; input fields use the lighter shade. */
 .register {
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--console);
+    border: 1px solid var(--console);
+    color: var(--console-text);
     border-radius: 0.4rem;
     margin-bottom: 1.5rem;
     padding: 1rem 1.25rem 1.25rem;
 }
 
 .register h2 {
+    color: #FFFFFF;
     margin-top: 0;
 }
 
 .hint {
-    color: var(--muted);
+    color: var(--console-muted);
     margin-top: 0;
 }
 
@@ -28,45 +31,48 @@
 }
 
 .field label {
+    color: #FFFFFF;
     font-weight: 600;
 }
 
 fieldset {
-    border: 1px solid var(--line);
+    border: 1px solid var(--console-line);
     border-radius: 0.3rem;
     margin: 1.1rem 0 0;
     padding: 0.5rem 1rem 1rem;
 }
 
 legend {
+    color: #FFFFFF;
     font-weight: 600;
     padding: 0 0.4rem;
 }
 
 .field ::deep input,
 .field ::deep select {
-    background: var(--surface);
-    border: 1px solid var(--muted);
+    background: var(--console-light);
+    border: 1px solid var(--console-line);
     border-radius: 0.3rem;
-    color: var(--ink);
+    color: #FFFFFF;
+    color-scheme: dark;
     font: inherit;
     padding: 0.45rem 0.6rem;
 }
 
 .field ::deep input.invalid,
 .field ::deep select.invalid {
-    border-color: var(--fault);
+    border-color: var(--console-fault);
 }
 
 .field ::deep input:focus-visible,
 .field ::deep select:focus-visible,
 button:focus-visible {
-    outline: 2px solid var(--signal);
+    outline: 2px solid var(--console-link);
     outline-offset: 2px;
 }
 
 .field ::deep .validation-message {
-    color: var(--fault);
+    color: var(--console-fault);
     font-size: 0.9rem;
 }
 
@@ -77,24 +83,13 @@ button:focus-visible {
     margin-top: 1.25rem;
 }
 
-button {
+/* Buttons: global style in wwwroot/app.css. */
+
+/* Cancel keeps its original white style. */
+button.secondary,
+button.secondary:hover:not(:disabled) {
     background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 0.3rem;
+    border-color: var(--line);
     color: var(--ink);
-    cursor: pointer;
-    font: inherit;
-    padding: 0.5rem 1rem;
-}
-
-button.primary {
-    background: var(--signal);
-    border-color: var(--signal);
-    color: #FFFFFF;
-    font-weight: 600;
-}
-
-button:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
+    font-weight: 400;
 }

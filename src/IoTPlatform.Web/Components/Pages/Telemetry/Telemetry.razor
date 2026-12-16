@@ -1,6 +1,7 @@
 @page "/devices/{Id:guid}/telemetry"
 @rendermode InteractiveServer
 @inject TelemetryApiClient TelemetryClient
+@inject DevicesApiClient DevicesClient
 <PageTitle>Device Telemetry</PageTitle>
 
 <h1>Device Telemetry</h1>
@@ -16,6 +17,8 @@
     <p class="success-message" role="status">@_successMessage</p>
 }
 
+@if (_device?.Status != DeviceStatus.Decommissioned)
+{
 <section>
     <h2>Record telemetry</h2>
 
@@ -51,6 +54,11 @@
         <button type="submit" disabled="@_isBusy">Record reading</button>
     </EditForm>
 </section>
+}
+else
+{
+    <p role="status">This device is decommissioned. New telemetry readings cannot be recorded.</p>
+}
 
 @if (_recordResult is not null)
 {
@@ -113,7 +121,7 @@
                 @foreach (var reading in _readings)
                 {
                     <tr>
-                        <td>@reading.RecordedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td>@reading.RecordedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
                         <td>@reading.MetricType</td>
                         <td>@reading.Value</td>
                         <td>@reading.Unit</td>
@@ -131,6 +139,8 @@
 @code {
     [Parameter]
     public Guid Id { get; set; }
+
+    private DeviceDto? _device;
 
     private static readonly string[] MetricTypes =
     [
@@ -160,6 +170,15 @@
 
     protected override async Task OnInitializedAsync()
     {
+        try
+        {
+            _device = await DevicesClient.GetByIdAsync(Id);
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+        }
+
         await LoadTelemetryAsync();
     }
 

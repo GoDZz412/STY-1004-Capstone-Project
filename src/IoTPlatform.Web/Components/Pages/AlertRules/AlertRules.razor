@@ -1,6 +1,7 @@
 @page "/devices/{Id:guid}/alert-rules"
 @rendermode InteractiveServer
 @inject AlertRulesApiClient AlertRulesClient
+@inject DevicesApiClient DevicesClient
 
 <PageTitle>Device Alert Rules</PageTitle>
 
@@ -17,6 +18,8 @@
     <p role="status">@_successMessage</p>
 }
 
+@if (_device?.Status != DeviceStatus.Decommissioned)
+{
 <section>
     <h2>Add alert rule</h2>
 
@@ -67,6 +70,11 @@
         <button type="submit" disabled="@_isBusy">Add rule</button>
     </EditForm>
 </section>
+}
+else
+{
+    <p role="status">This device is decommissioned. Alert rules cannot be added.</p>
+}
 
 <section>
     <h2>Existing alert rules</h2>
@@ -130,6 +138,8 @@
     [Parameter]
     public Guid Id { get; set; }
 
+    private DeviceDto? _device;
+
     private static readonly string[] MetricTypes =
     [
         "Temperature",
@@ -167,8 +177,9 @@
     private bool _isBusy;
     private bool _isLoading = true;
 
-    protected override async Task OnInitializedAsync()
-    {
+    protected override async Task OnInitializedAsync() {
+        try { _device = await DevicesClient.GetByIdAsync(Id); }
+        catch (ApiException ex) { _problem = ex.Problem; }
         await LoadRulesAsync();
     }
 

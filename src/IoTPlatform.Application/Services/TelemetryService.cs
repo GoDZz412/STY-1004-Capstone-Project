@@ -1,4 +1,4 @@
-﻿using IoTPlatform.Application.Abstractions.Repositories;
+using IoTPlatform.Application.Abstractions.Repositories;
 using IoTPlatform.Application.DTOs;
 using IoTPlatform.Application.Exceptions;
 using IoTPlatform.Domain.Entities;
@@ -41,8 +41,15 @@ public sealed class TelemetryService : ITelemetryService
         DateTime recordedAtUtc,
         CancellationToken cancellationToken = default)
     {
-        _ = await _devices.GetByIdAsync(deviceAssetId, cancellationToken)
+        var device = await _devices.GetByIdAsync(deviceAssetId, cancellationToken)
             ?? throw new NotFoundException(nameof(DeviceAsset), deviceAssetId);
+
+        device.EnsureCanRecordTelemetry();
+
+        if (device.Status == IoTPlatform.Domain.Enums.DeviceStatus.Decommissioned)
+        {
+            throw new DeviceDecommissionedException(device.Id);
+        }
 
         var reading = new TelemetryMetric(
             deviceAssetId,
@@ -81,10 +88,8 @@ public sealed class TelemetryService : ITelemetryService
             throw new DomainValidationException(
                 "The from date must be earlier than or equal to the to date.");
         }
-
-        _ = await _devices.GetByIdAsync(deviceAssetId, cancellationToken)
+        var device = await _devices.GetByIdAsync(deviceAssetId, cancellationToken)
             ?? throw new NotFoundException(nameof(DeviceAsset), deviceAssetId);
-
         var readings = await _metrics.GetForDeviceAsync(
             deviceAssetId,
             fromUtc,
@@ -94,3 +99,4 @@ public sealed class TelemetryService : ITelemetryService
         return readings.Select(reading => reading.ToDto()).ToList();
     }
 }
+

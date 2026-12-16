@@ -272,4 +272,13 @@ public class DeviceAssetTests
         Assert.IsEmpty(device.AlertRules);
         Assert.IsEmpty(device.MaintenanceLogs);
     }
+    [TestMethod]
+public void EnsureCanRecordTelemetry_WhenDecommissioned_Throws()
+{
+    var device = Create();
+    device.Decommission();
+
+    Assert.ThrowsExactly<DeviceDecommissionedException>(
+        () => device.EnsureCanRecordTelemetry());
+}
 }

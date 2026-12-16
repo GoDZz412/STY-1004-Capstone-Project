@@ -11,9 +11,10 @@ WORKDIR /src
 COPY src/IoTPlatform.Web/IoTPlatform.Web.csproj src/IoTPlatform.Web/
 RUN dotnet restore src/IoTPlatform.Web/IoTPlatform.Web.csproj
 
-# Then the source, and publish.
+# Then the source, and publish. No --no-restore (G07): the restore above sees only the .csproj, and the
+# SDK adds the Blazor script package (blazor.web.js) only once it sees the .razor files.
 COPY src/IoTPlatform.Web/ src/IoTPlatform.Web/
-RUN dotnet publish src/IoTPlatform.Web/IoTPlatform.Web.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish src/IoTPlatform.Web/IoTPlatform.Web.csproj -c Release -o /app/publish
 
 # ---- Stage 2: run on the small ASP.NET runtime image ----
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final

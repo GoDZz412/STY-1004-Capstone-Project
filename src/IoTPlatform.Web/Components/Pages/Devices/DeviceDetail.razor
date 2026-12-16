@@ -1,0 +1,213 @@
+@page "/devices/{Id:guid}"
+@rendermode InteractiveServer
+@inject DevicesApiClient Devices
+
+<PageTitle>IoT Platform: @(_device?.Name ?? "Device")</PageTitle>
+
+<p class="back"><a href="/devices">Back to devices</a></p>
+
+@if (_loading)
+{
+    <p class="state" role="status">Loading device…</p>
+}
+else if (_device is null)
+{
+    <ApiErrorAlert Problem="_problem" />
+}
+else
+{
+    <header class="head">
+        <h1>@_device.Name</h1>
+        <DeviceStatusBadge Status="_device.Status" />
+    </header>
+
+    @if (_notice is not null)
+    {
+        <p class="notice" role="status">@_notice</p>
+    }
+
+    <ApiErrorAlert Problem="_actionProblem" />
+
+    <section aria-labelledby="details-heading">
+        <h2 id="details-heading">Details</h2>
+        <dl>
+            <dt>Serial number</dt>
+            <dd>@_device.SerialNumber</dd>
+            <dt>Type</dt>
+            <dd>@_device.DeviceType</dd>
+            <dt>Location</dt>
+            <dd>@_device.Location</dd>
+            <dt>Operating range</dt>
+            <dd>@_device.OperatingRangeText</dd>
+            <dt>Installed</dt>
+            <dd>@_device.InstalledOnText</dd>
+            <dt>Registered</dt>
+            <dd>@_device.CreatedAtText</dd>
+        </dl>
+    </section>
+
+    <section aria-labelledby="status-heading">
+        <h2 id="status-heading">Status</h2>
+        @{
+            var actions = DeviceStatusRules.ActionsFor(_device.Status);
+        }
+        @if (actions.Count == 0)
+        {
+            <p class="state">This device is decommissioned. Its status can't change.</p>
+        }
+        else if (_confirmingDecommission)
+        {
+            <div class="confirm" role="alertdialog" aria-labelledby="confirm-heading" aria-describedby="confirm-text">
+                <p id="confirm-heading"><strong>Decommission @_device.Name?</strong></p>
+                <p id="confirm-text">
+                    This can't be undone. The device keeps its history, but it can't be activated again
+                    and no new alert rules or maintenance entries can be added.
+                </p>
+                <div class="actions">
+                    <button type="button" class="danger" disabled="@_busy" @onclick="() => ChangeStatusAsync(DeviceStatus.Decommissioned)">
+                        @(_busy ? "Decommissioning…" : "Decommission device")
+                    </button>
+                    <button type="button" disabled="@_busy" @onclick="CancelDecommission">Keep device</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="actions">
+                @foreach (var action in actions)
+                {
+                    <button type="button"
+                            class="@(action.IsDestructive ? "danger-outline" : "primary")"
+                            disabled="@_busy"
+                            @onclick="() => OnActionClicked(action)">
+                        @action.Label
+                    </button>
+                }
+            </div>
+        }
+    </section>
+
+    <section aria-labelledby="records-heading">
+        <h2 id="records-heading">Device records</h2>
+        <ul class="records">
+            <li>
+                <a href="/devices/@_device.Id/telemetry">Telemetry</a>
+                <span>Record a reading and review readings over a time window.</span>
+            </li>
+            <li>
+                <a href="/devices/@_device.Id/alert-rules">Alert rules</a>
+                <span>Thresholds that raise an alert for this device.</span>
+            </li>
+            <li>
+                <a href="/devices/@_device.Id/maintenance">Maintenance</a>
+                <span>Service history, newest first, and a form to log new work.</span>
+            </li>
+        </ul>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private DeviceDto? _device;
+    private ApiProblem? _problem;
+    private ApiProblem? _actionProblem;
+    private string? _notice;
+    private Guid _loadedId;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _confirmingDecommission;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId == Id)
+        {
+            return;
+        }
+
+        _loadedId = Id;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _device = null;
+        _problem = null;
+        _actionProblem = null;
+        _notice = null;
+        _confirmingDecommission = false;
+        try
+        {
+            _device = await Devices.GetByIdAsync(Id);
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task OnActionClicked(StatusAction action)
+    {
+        if (action.IsDestructive)
+        {
+            _confirmingDecommission = true;
+            _notice = null;
+            _actionProblem = null;
+            return Task.CompletedTask;
+        }
+
+        return ChangeStatusAsync(action.Target);
+    }
+
+    private void CancelDecommission() => _confirmingDecommission = false;
+
+    private async Task ChangeStatusAsync(DeviceStatus target)
+    {
+        if (_busy || _device is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        _notice = null;
+        _actionProblem = null;
+        try
+        {
+            _device = await Devices.ChangeStatusAsync(_device.Id, target);
+            _notice = $"Status changed to {DeviceStatusRules.Label(_device.Status)}.";
+        }
+        catch (ApiException ex)
+        {
+            _actionProblem = ex.Problem;
+
+            // A 409 usually means the device changed since this page loaded: refresh so the buttons match the server.
+            if (ex.Problem.Status == 409)
+            {
+                await RefreshAsync();
+            }
+        }
+        finally
+        {
+            _confirmingDecommission = false;
+            _busy = false;
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            _device = await Devices.GetByIdAsync(Id);
+        }
+        catch (ApiException)
+        {
+            // Keep what is on screen; the error from the failed action is already shown.
+        }
+    }
+}

@@ -20,8 +20,11 @@ What's already in place after B07:
 - **Web:** the empty Blazor template (Home page, layout) with `Api:BaseUrl` in `appsettings.json`.
 - **Web after G02:** sidebar layout + nav, `Api/` (`ApiClientBase`, `AddApiClient<T>()`, `ApiProblem`/`ApiException`, `HealthApiClient`),
   the shared `<ApiErrorAlert>` component, and an Overview page on `/` that checks the API's `/health` (details in §6).
-- **IntegrationTests:** only `ErrorMappingTests` (B01, no test server). Tests run one at a time (`[assembly: DoNotParallelize]`).
+- **IntegrationTests:** `ErrorMappingTests` (B01, no test server). Tests run one at a time (`[assembly: DoNotParallelize]`).
+- **IntegrationTests after N02:** `CustomWebApplicationFactory` (SQLite in-memory, schema created and JSON seed loaded, `Database:MigrateOnStartup=false`)
+  and `CustomWebApplicationFactoryTests`. Create **one factory per test** (`using var factory = new CustomWebApplicationFactory();`) so each test gets a fresh seeded database.
 - **Application:** `IMaintenanceService` (B03 implements it), plus the interfaces from G01 and N01.
+- **After B03:** `MaintenanceService` (registered in `AddApplication`), `MaintenanceController` + `Contracts/LogMaintenanceRequest`, `MaintenanceEndpointsTests`.
 
 ## 2. Ports, URLs and config keys
 
@@ -54,7 +57,7 @@ Request bodies are records in `Api/Contracts/`, one file per request, written by
 | Gabriel (G03) | `GET /api/devices/{id}` | | 200 `DeviceAssetDto` | 404 |
 | Gabriel (G03) | `POST /api/devices` | `RegisterDeviceRequest(serialNumber, name, deviceType, location, operatingMin, operatingMax, operatingUnit, installedOnUtc)` | 201 + `Location: /api/devices/{id}` | 400, 409 duplicate serial |
 | Gabriel (G03) | `POST /api/devices/{id}/status` | `ChangeStatusRequest(status)` | 200 `DeviceAssetDto` | 400, 404, 409 forbidden transition |
-| Neel (N03) | `POST /api/devices/{id}/telemetry` | `RecordTelemetryRequest(metricType, value, unit, recordedAtUtc)` | 201 `TelemetryRecordResultDto` (the reading + the rules it triggered) | 400, 404 |
+| Neel (N03) | `POST /api/devices/{id}/telemetry` | `RecordTelemetryRequest(metricType, value, unit, recordedAtUtc)` | 201 `TelemetryRecordResultDto` (the reading + the rules it triggered) | 400, 404, 409 decommissioned (N07) |
 | Neel (N03) | `GET /api/devices/{id}/telemetry?from=&to=` (both optional: default last 24 h up to now) | | 200 `TelemetryMetricDto[]` | 400 `from` > `to`, 404 |
 | Neel (N03) | `GET /api/devices/{id}/alert-rules` | | 200 `AlertRuleDto[]` | 404 |
 | Neel (N03) | `POST /api/devices/{id}/alert-rules` | `AddAlertRuleRequest(name, metricType, operator, threshold, severity)` | 201 `AlertRuleDto` | 400, 404, 409 decommissioned |
@@ -64,6 +67,10 @@ Request bodies are records in `Api/Contracts/`, one file per request, written by
 | Billy (B03) | `POST /api/devices/{id}/maintenance` | `LogMaintenanceRequest(maintenanceType, technician, description, performedOnUtc)` | 201 `MaintenanceLogDto` | 400, 404, 409 decommissioned |
 
 For the 201 responses on nested routes, `Location` points at the list route (e.g. `/api/devices/{id}/maintenance`).
+
+**Decommissioned devices** (changed 2026-12-15 after T02, Billy): a decommissioned device accepts no new alert rules, maintenance logs
+**or telemetry readings**. The rule lives in the domain (`DeviceAsset` throws `DeviceDecommissionedException`, which §4 maps to 409);
+services only load the device and call the domain. Telemetry was added in N07.
 
 **Controllers stay thin** (team rule 7): call one service method and return its DTO. **Don't catch exceptions in controllers.**
 The error middleware (B01) turns them into status codes (§4). A service `GetByIdAsync` that returns `null` → `return NotFound();`.
@@ -130,5 +137,5 @@ Unknown device or rule → `NotFoundException`. Business rules stay in the domai
 | Migrations | Billy only (none are expected in Phase 2) |
 | `README.md` | Neel (N05); anyone who changes how to run the platform updates it (team rule 2) |
 
-Test files in `tests/IoTPlatform.IntegrationTests`: the factory and `HealthTests` by Neel (N02); then one file per controller owner
+Test files in `tests/IoTPlatform.IntegrationTests`: the factory and `CustomWebApplicationFactoryTests` by Neel (N02); then one file per controller owner
 (`DevicesEndpointsTests`, `TelemetryEndpointsTests`, `AlertRuleEndpointsTests`, `MaintenanceEndpointsTests`).

@@ -1,0 +1,251 @@
+@page "/devices/{Id:guid}/telemetry"
+@rendermode InteractiveServer
+@inject TelemetryApiClient TelemetryClient
+@inject DevicesApiClient DevicesClient
+<PageTitle>Device Telemetry</PageTitle>
+
+<h1>Device Telemetry</h1>
+<p>Record a telemetry reading and review the device's historical readings.</p>
+
+@if (_problem is not null)
+{
+    <ApiErrorAlert Problem="_problem" />
+}
+
+@if (_successMessage is not null)
+{
+    <p class="success-message" role="status">@_successMessage</p>
+}
+
+@if (_device?.Status != DeviceStatus.Decommissioned)
+{
+<section>
+    <h2>Record telemetry</h2>
+
+    <EditForm Model="_form" OnValidSubmit="RecordTelemetryAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div>
+            <label for="metricType">Metric type</label>
+            <InputSelect id="metricType" @bind-Value="_form.MetricType">
+                @foreach (var metric in MetricTypes)
+                {
+                    <option value="@metric">@metric</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div>
+            <label for="readingValue">Value</label>
+            <InputNumber id="readingValue" @bind-Value="_form.Value" />
+        </div>
+
+        <div>
+            <label for="unit">Unit</label>
+            <InputText id="unit" @bind-Value="_form.Unit" />
+        </div>
+
+        <div>
+            <label for="recordedAt">Recorded at (UTC)</label>
+            <InputDate id="recordedAt" Type="InputDateType.DateTimeLocal" @bind-Value="_form.RecordedAtUtc" />
+        </div>
+
+        <button type="submit" disabled="@_isBusy">Record reading</button>
+    </EditForm>
+</section>
+}
+else
+{
+    <p role="status">This device is decommissioned. New telemetry readings cannot be recorded.</p>
+}
+
+@if (_recordResult is not null)
+{
+    <section>
+        <h2>Recording result</h2>
+        <p>Reading recorded successfully.</p>
+
+        @if (_recordResult.TriggeredRules.Count > 0)
+        {
+            <p role="alert">
+                Alert triggered: @_recordResult.TriggeredRules.Count rule(s) triggered.
+            </p>
+
+            <ul>
+                @foreach (var rule in _recordResult.TriggeredRules)
+                {
+                    <li>
+                        <strong>@rule.Name</strong> -
+                        @rule.Severity
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p>No alert rules were triggered.</p>
+        }
+    </section>
+}
+
+<section>
+    <h2>Telemetry history</h2>
+
+    <div>
+        <label for="fromDate">From</label>
+        <InputDate id="fromDate" @bind-Value="_fromDate" />
+    </div>
+
+    <div>
+        <label for="toDate">To</label>
+        <InputDate id="toDate" @bind-Value="_toDate" />
+    </div>
+
+    <button type="button" @onclick="LoadTelemetryAsync" disabled="@_isBusy">
+        Load readings
+    </button>
+
+    @if (_readings.Count > 0)
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Recorded at (UTC)</th>
+                    <th>Metric</th>
+                    <th>Value</th>
+                    <th>Unit</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var reading in _readings)
+                {
+                    <tr>
+                        <td>@reading.RecordedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td>@reading.MetricType</td>
+                        <td>@reading.Value</td>
+                        <td>@reading.Unit</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p>No telemetry readings found for this time window.</p>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private DeviceDto? _device;
+
+    private static readonly string[] MetricTypes =
+    [
+        "Temperature",
+        "Pressure",
+        "Vibration",
+        "FlowRate",
+        "Humidity",
+        "Voltage"
+    ];
+
+    private readonly TelemetryForm _form = new()
+    {
+        MetricType = "Temperature",
+        Unit = "C",
+        RecordedAtUtc = DateTime.UtcNow
+    };
+
+    private readonly List<TelemetryMetricDto> _readings = [];
+
+    private TelemetryRecordResultDto? _recordResult;
+    private ApiProblem? _problem;
+    private string? _successMessage;
+    private DateTime _fromDate = DateTime.UtcNow.Date.AddDays(-1);
+    private DateTime _toDate = DateTime.UtcNow.Date;
+    private bool _isBusy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _device = await DevicesClient.GetByIdAsync(Id);
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+        }
+
+        await LoadTelemetryAsync();
+    }
+
+    private async Task RecordTelemetryAsync()
+    {
+        _isBusy = true;
+        _problem = null;
+        _successMessage = null;
+        _recordResult = null;
+
+        try
+        {
+            var recordedAtUtc = DateTime.SpecifyKind(_form.RecordedAtUtc, DateTimeKind.Utc);
+
+            var request = new RecordTelemetryRequest(
+                _form.MetricType,
+                _form.Value,
+                _form.Unit,
+                recordedAtUtc);
+
+            _recordResult = await TelemetryClient.RecordAsync(Id, request);
+
+            _successMessage = "Telemetry reading recorded successfully.";
+
+            await LoadTelemetryAsync();
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task LoadTelemetryAsync()
+    {
+        _problem = null;
+
+        try
+        {
+            var from = DateTime.SpecifyKind(_fromDate.Date, DateTimeKind.Utc);
+            var to = DateTime.SpecifyKind(_toDate.Date.AddDays(1).AddTicks(-1), DateTimeKind.Utc);
+
+            var readings = await TelemetryClient.GetForDeviceAsync(Id, from, to);
+
+            _readings.Clear();
+            _readings.AddRange(readings);
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+        }
+    }
+
+    private sealed class TelemetryForm
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public string MetricType { get; set; } = "Temperature";
+
+        public decimal Value { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Unit { get; set; } = "C";
+
+        public DateTime RecordedAtUtc { get; set; } = DateTime.UtcNow;
+    }
+}
+

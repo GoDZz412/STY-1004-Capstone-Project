@@ -1,0 +1,183 @@
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@inject DevicesApiClient Devices
+
+<section class="register" aria-labelledby="register-heading">
+    <h2 id="register-heading">Register a device</h2>
+    <p class="hint">New devices start as Provisioned. Activate them from the device page.</p>
+
+    <EditForm Model="_model" OnValidSubmit="SubmitAsync" novalidate>
+        <DataAnnotationsValidator />
+
+        <div class="grid">
+            <div class="field">
+                <label for="serial">Serial number</label>
+                <InputText id="serial" @bind-Value="_model.SerialNumber" autocomplete="off" maxlength="@SerialMaxLength" />
+                <ValidationMessage For="() => _model.SerialNumber" />
+            </div>
+
+            <div class="field">
+                <label for="name">Name</label>
+                <InputText id="name" @bind-Value="_model.Name" autocomplete="off" maxlength="@NameMaxLength" />
+                <ValidationMessage For="() => _model.Name" />
+            </div>
+
+            <div class="field">
+                <label for="type">Device type</label>
+                <InputSelect id="type" @bind-Value="_model.DeviceType">
+                    <option value="">Choose a type</option>
+                    @foreach (var type in Enum.GetValues<DeviceType>())
+                    {
+                        <option value="@type">@type</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => _model.DeviceType" />
+            </div>
+
+            <div class="field">
+                <label for="location">Location</label>
+                <InputText id="location" @bind-Value="_model.Location" autocomplete="off" maxlength="@LocationMaxLength" />
+                <ValidationMessage For="() => _model.Location" />
+            </div>
+
+            <div class="field">
+                <label for="installed">Installed on</label>
+                <InputDate id="installed" @bind-Value="_model.InstalledOn" max="@Today" />
+                <ValidationMessage For="() => _model.InstalledOn" />
+            </div>
+        </div>
+
+        <fieldset>
+            <legend>Operating range</legend>
+            <div class="grid">
+                <div class="field">
+                    <label for="min">Minimum</label>
+                    <InputNumber id="min" @bind-Value="_model.OperatingMin" />
+                    <ValidationMessage For="() => _model.OperatingMin" />
+                </div>
+
+                <div class="field">
+                    <label for="max">Maximum</label>
+                    <InputNumber id="max" @bind-Value="_model.OperatingMax" />
+                    <ValidationMessage For="() => _model.OperatingMax" />
+                </div>
+
+                <div class="field">
+                    <label for="unit">Unit</label>
+                    <InputText id="unit" @bind-Value="_model.OperatingUnit" autocomplete="off" maxlength="@UnitMaxLength" />
+                    <ValidationMessage For="() => _model.OperatingUnit" />
+                </div>
+            </div>
+        </fieldset>
+
+        <ApiErrorAlert Problem="_problem" />
+
+        <div class="actions">
+            <button type="submit" class="primary" disabled="@_submitting">@(_submitting ? "Registering…" : "Register device")</button>
+            <button type="button" disabled="@_submitting" @onclick="() => OnCancel.InvokeAsync()">Cancel</button>
+        </div>
+    </EditForm>
+</section>
+
+@code {
+    // Limits mirror the Domain (DeviceAsset, SerialNumber, OperatingRange); the API enforces them as well.
+    private const int SerialMaxLength = 11;
+    private const int NameMaxLength = 100;
+    private const int LocationMaxLength = 150;
+    private const int UnitMaxLength = 20;
+
+    [Parameter]
+    public EventCallback<DeviceDto> OnRegistered { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private readonly FormModel _model = new();
+    private ApiProblem? _problem;
+    private bool _submitting;
+
+    private static string Today => DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private async Task SubmitAsync()
+    {
+        if (_submitting)
+        {
+            return;
+        }
+
+        _submitting = true;
+        _problem = null;
+        try
+        {
+            var request = new RegisterDeviceRequest(
+                _model.SerialNumber.Trim(),
+                _model.Name.Trim(),
+                _model.DeviceType!.Value,
+                _model.Location.Trim(),
+                _model.OperatingMin!.Value,
+                _model.OperatingMax!.Value,
+                _model.OperatingUnit.Trim(),
+                DateTime.SpecifyKind(_model.InstalledOn!.Value.Date, DateTimeKind.Utc));
+
+            var device = await Devices.RegisterAsync(request);
+            await OnRegistered.InvokeAsync(device);
+        }
+        catch (ApiException ex)
+        {
+            _problem = ex.Problem;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class FormModel : IValidatableObject
+    {
+        [Required(ErrorMessage = "Enter a serial number.")]
+        [StringLength(SerialMaxLength, ErrorMessage = "The serial number can have at most {1} characters.")]
+        public string SerialNumber { get; set; } = "";
+
+        [Required(ErrorMessage = "Enter a name.")]
+        [StringLength(NameMaxLength, ErrorMessage = "The name can have at most {1} characters.")]
+        public string Name { get; set; } = "";
+
+        [Required(ErrorMessage = "Choose a device type.")]
+        public DeviceType? DeviceType { get; set; }
+
+        [Required(ErrorMessage = "Enter a location.")]
+        [StringLength(LocationMaxLength, ErrorMessage = "The location can have at most {1} characters.")]
+        public string Location { get; set; } = "";
+
+        [Required(ErrorMessage = "Enter the minimum.")]
+        public decimal? OperatingMin { get; set; }
+
+        [Required(ErrorMessage = "Enter the maximum.")]
+        public decimal? OperatingMax { get; set; }
+
+        [Required(ErrorMessage = "Enter a unit.")]
+        [StringLength(UnitMaxLength, ErrorMessage = "The unit can have at most {1} characters.")]
+        public string OperatingUnit { get; set; } = "";
+
+        [Required(ErrorMessage = "Enter the installation date.")]
+        public DateTime? InstalledOn { get; set; } = DateTime.UtcNow.Date;
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (OperatingMin < 0)
+            {
+                yield return new ValidationResult("The minimum can't be negative.", new[] { nameof(OperatingMin) });
+            }
+
+            if (OperatingMin is not null && OperatingMax is not null && OperatingMax <= OperatingMin)
+            {
+                yield return new ValidationResult("The maximum must be greater than the minimum.", new[] { nameof(OperatingMax) });
+            }
+
+            if (InstalledOn is { } installed && installed.Date > DateTime.UtcNow.Date)
+            {
+                yield return new ValidationResult("The installation date can't be in the future.", new[] { nameof(InstalledOn) });
+            }
+        }
+    }
+}

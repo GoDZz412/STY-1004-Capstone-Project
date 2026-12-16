@@ -1,0 +1,231 @@
+@page "/devices/{Id:guid}/maintenance"
+@rendermode InteractiveServer
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@inject MaintenanceApiClient MaintenanceClient
+@inject DevicesApiClient Devices
+
+<PageTitle>IoT Platform: Maintenance</PageTitle>
+
+<p class="back"><a href="/devices/@Id">Back to device</a></p>
+
+<h1>Maintenance</h1>
+<p class="intro">Service history for this device, newest first, and a form to log new work. Times are UTC.</p>
+
+@if (_loading)
+{
+    <p class="state" role="status">Loading maintenance history…</p>
+}
+else if (_loadProblem is not null)
+{
+    @* Unknown device (404) or API down: nothing else on this page can work. *@
+    <ApiErrorAlert Problem="_loadProblem" />
+}
+else
+{
+    @if (_notice is not null)
+    {
+        <p class="notice" role="status">@_notice</p>
+    }
+
+    <section class="panel" aria-labelledby="log-heading">
+        <h2 id="log-heading">Log maintenance</h2>
+
+        @if (_isDecommissioned)
+        {
+            @* The API refuses new entries for a decommissioned device (409), so the form is not offered. *@
+            <p class="state">This device is decommissioned: new maintenance entries can't be added.</p>
+        }
+        else
+        {
+            <EditForm Model="_model" OnValidSubmit="SubmitAsync" novalidate>
+                <DataAnnotationsValidator />
+
+                <div class="grid">
+                    <div class="field">
+                        <label for="type">Type</label>
+                        <InputSelect id="type" @bind-Value="_model.MaintenanceType">
+                            <option value="">Choose a type</option>
+                            @foreach (var type in MaintenanceTypes.All)
+                            {
+                                <option value="@type">@MaintenanceTypes.Label(type)</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => _model.MaintenanceType" />
+                    </div>
+
+                    <div class="field">
+                        <label for="technician">Technician</label>
+                        <InputText id="technician" @bind-Value="_model.Technician" autocomplete="off" maxlength="@TechnicianMaxLength" />
+                        <ValidationMessage For="() => _model.Technician" />
+                    </div>
+
+                    <div class="field">
+                        <label for="performed">Performed on (UTC)</label>
+                        <InputDate id="performed" Type="InputDateType.DateTimeLocal" @bind-Value="_model.PerformedOn" />
+                        <ValidationMessage For="() => _model.PerformedOn" />
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="description">Description</label>
+                    <InputTextArea id="description" @bind-Value="_model.Description" rows="3" maxlength="@DescriptionMaxLength" />
+                    <ValidationMessage For="() => _model.Description" />
+                </div>
+
+                @* A decommissioned device is refused by the API (409); the message shows here. *@
+                <ApiErrorAlert Problem="_submitProblem" />
+
+                <div class="actions">
+                    <button type="submit" class="primary" disabled="@_submitting">@(_submitting ? "Saving…" : "Log maintenance")</button>
+                </div>
+            </EditForm>
+        }
+    </section>
+
+    <section aria-labelledby="history-heading">
+        <h2 id="history-heading">History</h2>
+
+        @if (_logs.Count == 0)
+        {
+            <p class="state">No maintenance has been logged for this device yet.</p>
+        }
+        else
+        {
+            <p class="count">@_logs.Count @(_logs.Count == 1 ? "entry" : "entries")</p>
+            <div class="table-wrap">
+                <table>
+                    <caption class="visually-hidden">Maintenance history, newest first</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Performed on (UTC)</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Technician</th>
+                            <th scope="col">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in _logs)
+                        {
+                            <tr @key="log.Id">
+                                <td class="when">@FormatUtc(log.PerformedOnUtc)</td>
+                                <td>@MaintenanceTypes.Label(log.MaintenanceType)</td>
+                                <td>@log.Technician</td>
+                                <td>@log.Description</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    // Limits mirror the Domain (MaintenanceLog); the API enforces them as well.
+    private const int TechnicianMaxLength = 100;
+    private const int DescriptionMaxLength = 1000;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private IReadOnlyList<MaintenanceLogDto> _logs = [];
+    private FormModel _model = new();
+    private ApiProblem? _loadProblem;
+    private ApiProblem? _submitProblem;
+    private string? _notice;
+    private bool _loading = true;
+    private bool _submitting;
+    private bool _isDecommissioned;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _loadProblem = null;
+        try
+        {
+            // The device status decides whether the log form is offered (B06).
+            var device = await Devices.GetByIdAsync(Id);
+            _isDecommissioned = device.Status == DeviceStatus.Decommissioned;
+            _logs = await MaintenanceClient.GetForDeviceAsync(Id);
+        }
+        catch (ApiException ex)
+        {
+            _loadProblem = ex.Problem;
+            _logs = [];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_submitting)
+        {
+            return;
+        }
+
+        _submitting = true;
+        _submitProblem = null;
+        _notice = null;
+        try
+        {
+            // The form shows UTC, so the entered value is UTC: only its kind is set, nothing is converted.
+            var request = new LogMaintenanceRequest(
+                _model.MaintenanceType!,
+                _model.Technician.Trim(),
+                _model.Description.Trim(),
+                DateTime.SpecifyKind(_model.PerformedOn!.Value, DateTimeKind.Utc));
+
+            var log = await MaintenanceClient.LogAsync(Id, request);
+
+            _notice = $"{MaintenanceTypes.Label(log.MaintenanceType)} by {log.Technician} logged.";
+            _model = new FormModel();
+            _logs = await MaintenanceClient.GetForDeviceAsync(Id);
+        }
+        catch (ApiException ex)
+        {
+            _submitProblem = ex.Problem;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private static string FormatUtc(DateTime value) =>
+        value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+
+    private sealed class FormModel : IValidatableObject
+    {
+        [Required(ErrorMessage = "Choose a type.")]
+        public string? MaintenanceType { get; set; }
+
+        [Required(ErrorMessage = "Enter the technician's name.")]
+        [StringLength(TechnicianMaxLength, ErrorMessage = "The technician's name can have at most {1} characters.")]
+        public string Technician { get; set; } = "";
+
+        [Required(ErrorMessage = "Describe the work done.")]
+        [StringLength(DescriptionMaxLength, ErrorMessage = "The description can have at most {1} characters.")]
+        public string Description { get; set; } = "";
+
+        // Defaults to now (UTC), to the minute, so the default is never in the future.
+        [Required(ErrorMessage = "Enter when the work was done.")]
+        public DateTime? PerformedOn { get; set; } = TruncateToMinute(DateTime.UtcNow);
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (PerformedOn is { } performed && performed > DateTime.UtcNow)
+            {
+                yield return new ValidationResult("The date can't be in the future.", [nameof(PerformedOn)]);
+            }
+        }
+
+        private static DateTime TruncateToMinute(DateTime value) =>
+            new(value.Year, value.Month, value.Day, value.Hour, value.Minute, 0, DateTimeKind.Unspecified);
+    }
+}

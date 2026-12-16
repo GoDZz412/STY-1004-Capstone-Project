@@ -1,7 +1,8 @@
-﻿using IoTPlatform.Application.Abstractions.Repositories;
+using IoTPlatform.Application.Abstractions.Repositories;
 using IoTPlatform.Application.DTOs;
 using IoTPlatform.Application.Exceptions;
 using IoTPlatform.Domain.Entities;
+using IoTPlatform.Domain.Exceptions;
 
 namespace IoTPlatform.Application.Services;
 
@@ -40,8 +41,10 @@ public sealed class TelemetryService : ITelemetryService
         DateTime recordedAtUtc,
         CancellationToken cancellationToken = default)
     {
-        _ = await _devices.GetByIdAsync(deviceAssetId, cancellationToken)
+        var device = await _devices.GetByIdAsync(deviceAssetId, cancellationToken)
             ?? throw new NotFoundException(nameof(DeviceAsset), deviceAssetId);
+
+        device.EnsureCanRecordTelemetry();
 
         var reading = new TelemetryMetric(
             deviceAssetId,
@@ -75,9 +78,13 @@ public sealed class TelemetryService : ITelemetryService
         DateTime toUtc,
         CancellationToken cancellationToken = default)
     {
+        if (fromUtc > toUtc)
+        {
+            throw new DomainValidationException(
+                "The from date must be earlier than or equal to the to date.");
+        }
         _ = await _devices.GetByIdAsync(deviceAssetId, cancellationToken)
             ?? throw new NotFoundException(nameof(DeviceAsset), deviceAssetId);
-
         var readings = await _metrics.GetForDeviceAsync(
             deviceAssetId,
             fromUtc,

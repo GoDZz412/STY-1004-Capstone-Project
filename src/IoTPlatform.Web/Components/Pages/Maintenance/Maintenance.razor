@@ -3,6 +3,7 @@
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @inject MaintenanceApiClient MaintenanceClient
+@inject DevicesApiClient Devices
 
 <PageTitle>IoT Platform: Maintenance</PageTitle>
 
@@ -30,48 +31,56 @@ else
     <section class="panel" aria-labelledby="log-heading">
         <h2 id="log-heading">Log maintenance</h2>
 
-        <EditForm Model="_model" OnValidSubmit="SubmitAsync" novalidate>
-            <DataAnnotationsValidator />
+        @if (_isDecommissioned)
+        {
+            @* The API refuses new entries for a decommissioned device (409), so the form is not offered. *@
+            <p class="state">This device is decommissioned: new maintenance entries can't be added.</p>
+        }
+        else
+        {
+            <EditForm Model="_model" OnValidSubmit="SubmitAsync" novalidate>
+                <DataAnnotationsValidator />
 
-            <div class="grid">
-                <div class="field">
-                    <label for="type">Type</label>
-                    <InputSelect id="type" @bind-Value="_model.MaintenanceType">
-                        <option value="">Choose a type</option>
-                        @foreach (var type in MaintenanceTypes.All)
-                        {
-                            <option value="@type">@MaintenanceTypes.Label(type)</option>
-                        }
-                    </InputSelect>
-                    <ValidationMessage For="() => _model.MaintenanceType" />
+                <div class="grid">
+                    <div class="field">
+                        <label for="type">Type</label>
+                        <InputSelect id="type" @bind-Value="_model.MaintenanceType">
+                            <option value="">Choose a type</option>
+                            @foreach (var type in MaintenanceTypes.All)
+                            {
+                                <option value="@type">@MaintenanceTypes.Label(type)</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => _model.MaintenanceType" />
+                    </div>
+
+                    <div class="field">
+                        <label for="technician">Technician</label>
+                        <InputText id="technician" @bind-Value="_model.Technician" autocomplete="off" maxlength="@TechnicianMaxLength" />
+                        <ValidationMessage For="() => _model.Technician" />
+                    </div>
+
+                    <div class="field">
+                        <label for="performed">Performed on (UTC)</label>
+                        <InputDate id="performed" Type="InputDateType.DateTimeLocal" @bind-Value="_model.PerformedOn" />
+                        <ValidationMessage For="() => _model.PerformedOn" />
+                    </div>
                 </div>
 
                 <div class="field">
-                    <label for="technician">Technician</label>
-                    <InputText id="technician" @bind-Value="_model.Technician" autocomplete="off" maxlength="@TechnicianMaxLength" />
-                    <ValidationMessage For="() => _model.Technician" />
+                    <label for="description">Description</label>
+                    <InputTextArea id="description" @bind-Value="_model.Description" rows="3" maxlength="@DescriptionMaxLength" />
+                    <ValidationMessage For="() => _model.Description" />
                 </div>
 
-                <div class="field">
-                    <label for="performed">Performed on (UTC)</label>
-                    <InputDate id="performed" Type="InputDateType.DateTimeLocal" @bind-Value="_model.PerformedOn" />
-                    <ValidationMessage For="() => _model.PerformedOn" />
+                @* A decommissioned device is refused by the API (409); the message shows here. *@
+                <ApiErrorAlert Problem="_submitProblem" />
+
+                <div class="actions">
+                    <button type="submit" class="primary" disabled="@_submitting">@(_submitting ? "Saving…" : "Log maintenance")</button>
                 </div>
-            </div>
-
-            <div class="field">
-                <label for="description">Description</label>
-                <InputTextArea id="description" @bind-Value="_model.Description" rows="3" maxlength="@DescriptionMaxLength" />
-                <ValidationMessage For="() => _model.Description" />
-            </div>
-
-            @* A decommissioned device is refused by the API (409); the message shows here. *@
-            <ApiErrorAlert Problem="_submitProblem" />
-
-            <div class="actions">
-                <button type="submit" class="primary" disabled="@_submitting">@(_submitting ? "Saving…" : "Log maintenance")</button>
-            </div>
-        </EditForm>
+            </EditForm>
+        }
     </section>
 
     <section aria-labelledby="history-heading">
@@ -127,6 +136,7 @@ else
     private string? _notice;
     private bool _loading = true;
     private bool _submitting;
+    private bool _isDecommissioned;
 
     protected override Task OnParametersSetAsync() => LoadAsync();
 
@@ -136,6 +146,9 @@ else
         _loadProblem = null;
         try
         {
+            // The device status decides whether the log form is offered (B06).
+            var device = await Devices.GetByIdAsync(Id);
+            _isDecommissioned = device.Status == DeviceStatus.Decommissioned;
             _logs = await MaintenanceClient.GetForDeviceAsync(Id);
         }
         catch (ApiException ex)

@@ -118,7 +118,7 @@ The database name is `IoTPlatformDb`.
 Install the Entity Framework Core CLI tool (once):
 
 ```powershell
-dotnet tool install --global dotnet-ef
+dotnet tool install --global dotnet-ef --version 10.0.14
 ```
 
 Apply the existing migrations:
@@ -211,3 +211,4 @@ STY-1004-Capstone-Project/
 - API: http://localhost:8080
 - Swagger: http://localhost:8080/swagger
 - Health check: http://localhost:8080/health
+

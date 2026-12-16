@@ -108,6 +108,7 @@ src/
     │   ├── App, Routes, _Imports            (template; _Imports also imports the Api and Shared namespaces)
     │   ├── Layout/                  MainLayout (shell + design tokens), NavMenu (Overview + Devices placeholder; telemetry/alerts/maintenance are reached from the device page)
     │   ├── Shared/ApiErrorAlert     shows an ApiProblem; every page uses it for API errors
+    │   ├── Shared/BackButton        (C, UI pass) button-styled link to the parent page; device details, telemetry, alert rules, maintenance
     │   └── Pages/                   Home (API connection check) + Error + NotFound
     │       └── Maintenance/         (C, B04) /devices/{id}/maintenance: history (newest first) + log form (hidden for a decommissioned device, B06); InteractiveServer
     ├── Dockerfile               (G, G05, G07) sdk:10.0 build → aspnet:10.0 run, non-root, port 8080 (published as 8081 by compose); context = repo root;

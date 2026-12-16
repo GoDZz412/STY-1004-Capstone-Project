@@ -90,6 +90,10 @@ public sealed class DeviceAsset : Entity
         if (Status == DeviceStatus.Decommissioned)
             throw new DeviceDecommissionedException(Id);
     }
+    public void EnsureCanRecordTelemetry()
+    {
+        EnsureNotDecommissioned();
+    }
 
     public AlertRule AddAlertRule(string name, MetricType metricType, ComparisonOperator @operator,
                                   decimal threshold, AlertSeverity severity)

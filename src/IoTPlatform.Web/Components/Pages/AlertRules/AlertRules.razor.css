@@ -1,0 +1,163 @@
+/* Same look as the Devices and Maintenance pages: design tokens from MainLayout. */
+.intro {
+    color: var(--muted);
+    max-width: 42rem;
+}
+
+h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0 0 0.75rem;
+}
+
+section {
+    margin-bottom: 2rem;
+}
+
+.state {
+    color: var(--muted);
+}
+
+/* Success messages: white card with a green edge (same as the Devices page). */
+.notice {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--ok);
+    border-radius: 0.3rem;
+    padding: 0.75rem 1rem;
+}
+
+/* Form in the sidebar colour; input fields use the lighter shade (same as register / log maintenance). */
+.panel {
+    background: var(--console);
+    border: 1px solid var(--console);
+    border-radius: 0.4rem;
+    color: var(--console-text);
+    padding: 1rem 1.25rem 1.25rem;
+}
+
+.panel h2,
+.panel label {
+    color: #FFFFFF;
+}
+
+.grid {
+    display: grid;
+    gap: 0.9rem 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+label {
+    font-weight: 600;
+}
+
+.panel .field ::deep input,
+.panel .field ::deep select {
+    background: var(--console-light);
+    border: 1px solid var(--console-line);
+    border-radius: 0.3rem;
+    color: #FFFFFF;
+    color-scheme: dark;
+    font: inherit;
+    padding: 0.45rem 0.6rem;
+}
+
+.panel .field ::deep .invalid {
+    border-color: var(--console-fault);
+}
+
+.panel ::deep .validation-errors {
+    color: var(--console-fault);
+    margin: 0 0 0.75rem;
+}
+
+.actions {
+    margin-top: 1.25rem;
+}
+
+.panel .field ::deep input:focus-visible,
+.panel .field ::deep select:focus-visible,
+.panel button:focus-visible {
+    outline: 2px solid var(--console-link);
+    outline-offset: 2px;
+}
+
+/* Table in the sidebar colour: rows alternate between the sidebar colour and a lighter shade. */
+.table-wrap {
+    background: var(--console);
+    border: 1px solid var(--console);
+    border-radius: 0.4rem;
+    overflow-x: auto;
+}
+
+table {
+    border-collapse: collapse;
+    color: var(--console-text);
+    width: 100%;
+}
+
+th,
+td {
+    padding: 0.65rem 0.9rem;
+    text-align: left;
+    vertical-align: middle;
+}
+
+th {
+    background: var(--console);
+    border-bottom: 2px solid var(--console-line);
+    color: #FFFFFF;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+tbody tr:nth-child(odd) {
+    background: var(--console);
+}
+
+tbody tr:nth-child(even) {
+    background: var(--console-light);
+}
+
+button:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+}
+
+table button:focus-visible {
+    outline-color: var(--console-link);
+}
+
+/* Enabled / Disabled: small pill like the device status badge (green dot = enabled, grey = disabled). */
+.rule-status {
+    --tone: var(--muted);
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--tone);
+    border-radius: 999px;
+    color: var(--ink);
+    display: inline-flex;
+    font-size: 0.85rem;
+    font-weight: 600;
+    gap: 0.4rem;
+    padding: 0.15rem 0.65rem;
+    white-space: nowrap;
+}
+
+.rule-status::before {
+    background: var(--tone);
+    border-radius: 50%;
+    content: "";
+    height: 0.5rem;
+    width: 0.5rem;
+}
+
+.rule-status.on {
+    --tone: var(--ok);
+}

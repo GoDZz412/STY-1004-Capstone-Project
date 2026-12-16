@@ -83,24 +83,4 @@ button:focus-visible {
     margin-top: 1.25rem;
 }
 
-button {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 0.3rem;
-    color: var(--ink);
-    cursor: pointer;
-    font: inherit;
-    padding: 0.5rem 1rem;
-}
-
-button.primary {
-    background: var(--signal);
-    border-color: var(--signal);
-    color: #FFFFFF;
-    font-weight: 600;
-}
-
-button:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-}
+/* Buttons: global style in wwwroot/app.css. */

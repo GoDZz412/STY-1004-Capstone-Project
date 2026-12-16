@@ -8,7 +8,7 @@
 <BackButton Href="@($"/devices/{Id}")" Label="Back to device" />
 
 <h1>Device Alert Rules</h1>
-<p>Manage alert rules for this device.</p>
+<p class="intro">Manage alert rules for this device.</p>
 
 @if (_problem is not null)
 {
@@ -17,24 +17,25 @@
 
 @if (_successMessage is not null)
 {
-    <p role="status">@_successMessage</p>
+    <p class="notice" role="status">@_successMessage</p>
 }
 
 @if (_device?.Status != DeviceStatus.Decommissioned)
 {
-<section>
+<section class="panel">
     <h2>Add alert rule</h2>
 
     <EditForm Model="_form" OnValidSubmit="AddRuleAsync">
         <DataAnnotationsValidator />
         <ValidationSummary />
 
-        <div>
+        <div class="grid">
+        <div class="field">
             <label for="ruleName">Rule name</label>
             <InputText id="ruleName" maxlength="100" @bind-Value="_form.Name" />
         </div>
 
-        <div>
+        <div class="field">
             <label for="metricType">Metric type</label>
             <InputSelect id="metricType" @bind-Value="_form.MetricType">
                 @foreach (var metric in MetricTypes)
@@ -44,7 +45,7 @@
             </InputSelect>
         </div>
 
-        <div>
+        <div class="field">
             <label for="operator">Comparison operator</label>
             <InputSelect id="operator" @bind-Value="_form.Operator">
                 @foreach (var comparison in Operators)
@@ -54,12 +55,12 @@
             </InputSelect>
         </div>
 
-        <div>
+        <div class="field">
             <label for="threshold">Threshold</label>
             <InputNumber id="threshold" @bind-Value="_form.Threshold" />
         </div>
 
-        <div>
+        <div class="field">
             <label for="severity">Severity</label>
             <InputSelect id="severity" @bind-Value="_form.Severity">
                 @foreach (var severity in Severities)
@@ -68,14 +69,17 @@
                 }
             </InputSelect>
         </div>
+        </div>
 
-        <button type="submit" disabled="@_isBusy">Add rule</button>
+        <div class="actions">
+            <button type="submit" disabled="@_isBusy">Add rule</button>
+        </div>
     </EditForm>
 </section>
 }
 else
 {
-    <p role="status">This device is decommissioned. Alert rules cannot be added.</p>
+    <p class="state" role="status">This device is decommissioned. Alert rules cannot be added.</p>
 }
 
 <section>
@@ -83,14 +87,15 @@ else
 
     @if (_isLoading)
     {
-        <p>Loading alert rules...</p>
+        <p class="state">Loading alert rules...</p>
     }
     else if (_rules.Count == 0)
     {
-        <p>No alert rules have been created for this device.</p>
+        <p class="state">No alert rules have been created for this device.</p>
     }
     else
     {
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
@@ -110,7 +115,7 @@ else
                         <td>@rule.MetricType</td>
                         <td>@rule.Operator @rule.Threshold</td>
                         <td>@rule.Severity</td>
-                        <td>@(rule.IsEnabled ? "Enabled" : "Disabled")</td>
+                        <td><span class="rule-status @(rule.IsEnabled ? "on" : "off")">@(rule.IsEnabled ? "Enabled" : "Disabled")</span></td>
                         <td>
                             @if (rule.IsEnabled)
                             {
@@ -133,6 +138,7 @@ else
                 }
             </tbody>
         </table>
+        </div>
     }
 </section>
 

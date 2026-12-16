@@ -5,6 +5,28 @@ body {
     padding: 0;
 }
 
+/* Every button uses the "Register device" teal (colours come from the MainLayout tokens). */
+button {
+    background: var(--signal, #0E7C86);
+    border: 1px solid var(--signal, #0E7C86);
+    border-radius: 0.3rem;
+    color: #FFFFFF;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+}
+
+button:hover:not(:disabled) {
+    background: var(--signal-hover, #0A646C);
+    border-color: var(--signal-hover, #0A646C);
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
 h1:focus {
     outline: none;
 }

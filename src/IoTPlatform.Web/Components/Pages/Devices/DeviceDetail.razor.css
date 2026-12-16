@@ -1,6 +1,11 @@
 .records a {
-    color: var(--signal);
+    color: var(--console-link);
     font-weight: 600;
+    text-decoration: none;
+}
+
+.records a:hover {
+    color: #FFFFFF;
 }
 
 .head {
@@ -22,10 +27,12 @@ section h2 {
     margin-bottom: 0.6rem;
 }
 
+/* Details box in the sidebar colour. */
 dl {
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--console);
+    border: 1px solid var(--console);
     border-radius: 0.4rem;
+    color: #FFFFFF;
     display: grid;
     gap: 0.5rem 1.5rem;
     grid-template-columns: max-content minmax(0, 1fr);
@@ -34,7 +41,7 @@ dl {
 }
 
 dt {
-    color: var(--muted);
+    color: var(--console-muted);
 }
 
 dd {
@@ -60,38 +67,20 @@ dd {
     gap: 0.75rem;
 }
 
-button {
+/* Buttons: global teal style in wwwroot/app.css. The two Decommission buttons keep their original red styles. */
+button.danger-outline,
+button.danger-outline:hover:not(:disabled) {
     background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 0.3rem;
-    color: var(--ink);
-    cursor: pointer;
-    font: inherit;
-    padding: 0.5rem 1rem;
-}
-
-button.primary {
-    background: var(--signal);
-    border-color: var(--signal);
-    color: #FFFFFF;
-    font-weight: 600;
-}
-
-button.danger-outline {
     border-color: var(--fault);
     color: var(--fault);
+    font-weight: 400;
 }
 
-button.danger {
+button.danger,
+button.danger:hover:not(:disabled) {
     background: var(--fault);
     border-color: var(--fault);
     color: #FFFFFF;
-    font-weight: 600;
-}
-
-button:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
 }
 
 button:focus-visible,
@@ -108,26 +97,35 @@ a:focus-visible {
     padding: 0.5rem 1.25rem 1.25rem;
 }
 
+/* Device records: rows alternate between the sidebar colour and a lighter shade, like the device table. */
 .records {
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--console);
+    border: 1px solid var(--console);
     border-radius: 0.4rem;
     list-style: none;
     margin: 0;
+    overflow: hidden;
     padding: 0;
 }
 
 .records li {
     align-items: baseline;
-    border-bottom: 1px solid var(--line);
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1.5rem;
     padding: 0.75rem 1.25rem;
 }
 
-.records li:last-child {
-    border-bottom: 0;
+.records li:nth-child(odd) {
+    background: var(--console);
+}
+
+.records li:nth-child(even) {
+    background: var(--console-light);
+}
+
+.records a:focus-visible {
+    outline-color: var(--console-link);
 }
 
 .records a {
@@ -135,7 +133,7 @@ a:focus-visible {
 }
 
 .records span {
-    color: var(--muted);
+    color: var(--console-text);
 }
 
 @media (max-width: 767.98px) {

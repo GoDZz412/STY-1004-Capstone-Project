@@ -2,10 +2,11 @@
     margin: 0 0 1rem;
 }
 
+/* Same colour as every other button (the "Register device" teal). */
 .back-button {
     align-items: center;
-    background: var(--console);
-    border: 1px solid var(--console);
+    background: var(--signal);
+    border: 1px solid var(--signal);
     border-radius: 0.3rem;
     color: #FFFFFF;
     display: inline-flex;
@@ -16,11 +17,11 @@
 }
 
 .back-button:hover {
-    background: var(--console-light);
-    border-color: var(--console-light);
+    background: var(--signal-hover);
+    border-color: var(--signal-hover);
 }
 
 .back-button:focus-visible {
-    outline: 2px solid var(--signal);
+    outline: 2px solid var(--console-link);
     outline-offset: 2px;
 }
